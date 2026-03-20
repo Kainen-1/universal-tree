@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universal Tree</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  /* ── THEMES ── */
+  :root {
+    --bg: #0a0a0a; --bg2: #111; --panel-bg: #0e0e0e;
+    --genesis: #e8e8e8; --kindling: #d4c4a0; --kindling-dark: #8a7a50;
+    --qol: #4ecdc4; --qol-dark: #2a8f88;
+    --infinit: #4aff88; --infinit-dark: #1a8844;
+    --yellow: #f7c948; --text: #d0d0d0; --muted: #555; --border: #1e1e1e;
+  }
+  body.aqua-theme {
+    --bg: #04141a; --bg2: #071e26; --panel-bg: #061018;
+    --border: #0a2a36; --text: #b0e8e8; --muted: #3a7a80;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Share Tech Mono', monospace; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* ── TOP BAR ── */
+  #topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; position: relative; z-index: 5; }
+  #goal-text { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; font-size: 13px; line-height: 1.6; }
+  #goal-text .hl { color: #fff; font-weight: bold; }
+  #version { font-size: 11px; color: var(--muted); }
+
+  /* ── SIDE NAV ── */
+  #sidenav { position: fixed; left: 0; top: 0; bottom: 0; width: 44px; display: flex; flex-direction: column; align-items: center; padding-top: 64px; gap: 18px; z-index: 10; }
+  .nav-icon { font-size: 17px; cursor: pointer; color: var(--qol); transition: color 0.2s, transform 0.2s; user-select: none; }
+  .nav-icon:hover { color: #fff; transform: scale(1.2); }
+  #settings-nav-icon { transition: color 0.2s, transform 0.35s; }
+  #settings-nav-icon.open { color: #fff; transform: rotate(70deg); }
+
+  /* ── SETTINGS DROPDOWN ── */
+  #settings-dropdown { position: fixed; top: 64px; left: 48px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 0; min-width: 200px; z-index: 50; box-shadow: 4px 4px 24px rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transform: translateX(-6px); transition: opacity 0.18s, transform 0.18s; }
+  #settings-dropdown.open { opacity: 1; pointer-events: all; transform: translateX(0); }
+  .sdrop-title { font-family: 'Orbitron', monospace; font-size: 12px; color: var(--genesis); letter-spacing: 1px; padding: 4px 16px 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+  .sdrop-btn { display: block; width: 100%; padding: 8px 16px; background: none; border: none; color: var(--text); text-align: left; font-family: 'Share Tech Mono', monospace; font-size: 13px; cursor: pointer; transition: background 0.15s; }
+  .sdrop-btn:hover { background: var(--border); color: #fff; }
+  .sdrop-danger { color: #c77; }
+  .sdrop-danger:hover { background: #2a1010 !important; color: #f88; }
+  .sdrop-divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+  /* ── LAYOUT ── */
+  #layout { display: flex; flex: 1; overflow: hidden; }
+  #main-game { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 24px; padding-left: 44px; overflow-y: auto; }
+
+  /* ── DISPLAYS ── */
+  #points-display { text-align: center; margin-bottom: 12px; }
+  .big { font-family: 'Orbitron', monospace; font-size: 28px; color: #fff; letter-spacing: 2px; }
+  #pps { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  #mat-display { font-size: 12px; color: var(--kindling); text-align: center; margin-bottom: 6px; display: none; }
+  #mat-display.visible { display: block; }
+  #qol-display { font-size: 12px; color: var(--qol); text-align: center; margin-bottom: 10px; display: none; }
+  #qol-display.visible { display: block; }
+
+  /* ── NODE TREE ── */
+  #node-tree { display: flex; flex-direction: column; align-items: center; gap: 0; margin-bottom: 16px; }
+  .tree-row { display: flex; justify-content: center; gap: 20px; }
+  .tree-conn { width: 2px; height: 16px; background: var(--border); display: none; }
+  .tree-conn.visible { display: block; }
+
+  .layer-node { width: 100px; height: 100px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', monospace; font-size: 30px; font-weight: 900; user-select: none; transition: transform 0.15s, box-shadow 0.2s; }
+  .layer-node:active { transform: scale(0.97) !important; }
+  #genesis-node { background: var(--genesis); color: #1a1a1a; box-shadow: 0 0 24px rgba(232,232,232,0.2); }
+  #genesis-node:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(232,232,232,0.4); }
+  #kindling-node { background: var(--kindling); color: #2a1a00; box-shadow: 0 0 24px rgba(212,196,160,0.2); display: none; }
+  #kindling-node.visible { display: flex; }
+  #kindling-node:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(212,196,160,0.45); }
+  #qol-node { background: var(--qol); color: #0a2a2a; box-shadow: 0 0 24px rgba(78,205,196,0.2); display: none; }
+  #qol-node.visible { display: flex; }
+  #qol-node:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(78,205,196,0.45); }
+  #infinit-node { background: var(--infinit); color: #0a2a1a; box-shadow: 0 0 24px rgba(74,255,136,0.2); display: none; }
+  #infinit-node.visible { display: flex; }
+  #infinit-node:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(74,255,136,0.45); }
+  #ut-node { background: #c060ff; color: #1a0030; box-shadow: 0 0 24px rgba(192,96,255,0.2); display: none; }
+  #ut-node.visible { display: flex; }
+  #ut-node:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(192,96,255,0.45); }
+  /* Mass/Ranks node */
+  #ranks-node { background: #004000; color: #00ff80; box-shadow: 0 0 24px rgba(0,100,0,0.3); font-size: 22px; }
+  #ranks-node:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(0,200,50,0.5); }
+  /* Infinit Milestones */
+  .im-item { padding: 9px 11px; border-radius: 7px; border: 1px solid #1a2a3a; background: #060e14; font-size: 11px; line-height: 1.6; margin-bottom: 7px; }
+  .im-item.unlocked { border-color: #2a6a9a; background: #06141e; }
+  .im-item.corrupt { border-color: #4a1a1a; background: #140606; font-family: monospace; }
+  .im-item.corrupt.unlocked { border-color: #9a2a2a; background: #1e0606; }
+  .im-name { font-family: 'Orbitron', monospace; font-size: 10px; color: #2a4a6a; margin-bottom: 2px; }
+  .im-item.unlocked .im-name { color: #4a9ade; }
+  .im-item.corrupt .im-name { color: #6a2a2a; }
+  .im-item.corrupt.unlocked .im-name { color: #de4a4a; }
+  .im-desc { color: #2a4a6a; }
+  .im-item.unlocked .im-desc { color: #7ab8de; }
+  .im-item.corrupt .im-desc { color: #6a2a2a; filter: blur(0.3px); }
+  .im-item.corrupt.unlocked .im-desc { color: #de8a8a; filter: none; }
+  .im-req { font-size: 10px; color: #1a3a5a; margin-top: 2px; }
+  .im-item.unlocked .im-req { color: #3a6a8a; }
+  /* Upgrade Tree upgrade buttons */
+  .ut-upg { padding: 12px; border-radius: 9px; border: 1px solid #3a1a6a; background: #0e0520; font-family: 'Share Tech Mono', monospace; font-size: 11px; line-height: 1.6; margin-bottom: 8px; cursor: pointer; transition: background 0.15s; }
+  .ut-upg:hover:not(.bought):not(:disabled) { background: #160830; }
+  .ut-upg.bought { background: #1a0a40; border-color: #7a3aff; cursor: default; }
+  .ut-upg:disabled:not(.bought) { opacity: 0.4; cursor: not-allowed; }
+  .ut-upg .utt { font-size: 13px; font-weight: bold; color: #c060ff; display: block; margin-bottom: 2px; }
+  .ut-upg.bought .utt { color: #a080ff; }
+  .ut-upg .utd { color: #8060c0; display: block; margin-bottom: 3px; }
+  .ut-upg .utc { font-size: 10px; color: #5030a0; }
+  /* Q side-button (near A) */
+  #qol-side-btn { position: fixed; top: 112px; right: 16px; width: 36px; height: 36px; border-radius: 50%; background: var(--qol); border: none; cursor: pointer; font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 900; color: #0a2a2a; box-shadow: 0 0 12px rgba(78,205,196,0.3); transition: transform 0.15s; z-index: 20; display: none; }
+  #qol-side-btn.visible { display: block; }
+  #qol-side-btn:hover { transform: scale(1.1); }
+  /* Universe Travel button — above A, bigger than Q, smaller than layer nodes */
+  #uv-btn { position: fixed; top: 6px; right: 16px; width: 42px; height: 42px; border-radius: 50%; background: #8844cc; border: 2px solid #aa66ff; cursor: pointer; font-family: 'Orbitron', monospace; font-size: 13px; font-weight: 900; color: #eeddff; box-shadow: 0 0 16px rgba(136,68,204,0.4); transition: transform 0.15s, box-shadow 0.15s; z-index: 20; display: none; }
+  #uv-btn.visible { display: block; }
+  #uv-btn:hover { transform: scale(1.1); box-shadow: 0 0 28px rgba(170,102,255,0.7); }
+  .uv-c { color: #aa66ff; }
+  /* sealed sub-displays (shown near original stat) */
+  .sealed-sub { font-size: 11px; text-align: center; display: none; margin-bottom: 4px; }
+  .sealed-sub.visible { display: block; }
+  .sealed-sub .ss-val { font-family: 'Orbitron', monospace; font-weight: 700; }
+  /* sealed section in kindling panel */
+  .sealed-kp-section { display: none; margin-bottom: 12px; }
+  .sealed-kp-section.visible { display: block; }
+  .infinit-c { color: var(--infinit); }
+
+  /* ── PROGRESS BARS ── */
+  #progress-wrap { width: 280px; margin-bottom: 14px; }
+  #sealed-progress-wrap { width: 280px; margin-bottom: 14px; display: none; }
+  #sealed-progress-wrap.visible { display: block; }
+  .pbar-label { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 4px; }
+  .pbar-bg { height: 4px; background: #181818; border-radius: 2px; overflow: hidden; }
+  .pbar { height: 100%; width: 0%; border-radius: 2px; transition: width 0.25s; }
+  #progress-bar { background: linear-gradient(90deg, #888, #fff); }
+  #sealed-progress-bar { background: linear-gradient(90deg, #555, var(--genesis)); }
+
+  /* ── A BUTTON ── */
+  #ach-btn { position: fixed; top: 58px; right: 16px; width: 46px; height: 46px; border-radius: 50%; background: var(--yellow); border: none; cursor: pointer; font-family: 'Orbitron', monospace; font-size: 18px; font-weight: 900; color: #6a5010; box-shadow: 0 0 16px rgba(247,201,72,0.3); transition: transform 0.15s, box-shadow 0.15s; z-index: 20; }
+  #ach-btn:hover { transform: scale(1.1); box-shadow: 0 0 28px rgba(247,201,72,0.55); }
+
+  /* ── SIDE PANELS ── */
+  .side-panel { width: 0; overflow: hidden; transition: width 0.3s; background: var(--panel-bg); border-left: 1px solid var(--border); flex-shrink: 0; }
+  .side-panel.open { width: 380px; }
+  .panel-inner { width: 380px; padding: 18px; overflow-y: auto; height: 100%; }
+  .panel-back { background: none; border: none; color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 17px; cursor: pointer; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; transition: color 0.2s; }
+  .panel-back:hover { color: #fff; }
+  .panel-title { font-family: 'Orbitron', monospace; font-size: 13px; text-align: center; margin-bottom: 14px; letter-spacing: 2px; }
+  .genesis-c { color: var(--genesis); }
+  .kindling-c { color: var(--kindling); }
+  .qol-c { color: var(--qol); }
+  .yellow-c { color: var(--yellow); }
+
+  /* ── RESET BUTTONS ── */
+  .reset-btn { display: block; width: 100%; padding: 14px 10px; border: none; border-radius: 10px; cursor: pointer; font-family: 'Share Tech Mono', monospace; font-size: 13px; line-height: 1.6; text-align: center; transition: background 0.2s, transform 0.1s; margin-bottom: 12px; }
+  .reset-btn:hover:not(:disabled) { transform: scale(1.02); filter: brightness(1.1); }
+  .reset-btn:disabled { filter: brightness(0.35); cursor: not-allowed; transform: none !important; }
+  .reset-btn .rt { font-size: 14px; font-weight: bold; }
+  #genesis-reset-btn { background: var(--genesis); color: #111; }
+  #kindling-reset-btn { background: var(--kindling); color: #2a1a00; }
+  .qol-convert-btn { background: var(--qol); color: #0a2a2a; margin-bottom: 8px; }
+
+  /* ── INFO BOXES ── */
+  .info-box { padding: 10px 12px; background: #0d0d0d; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; line-height: 1.8; color: var(--muted); margin-bottom: 12px; text-align: center; }
+  .info-box .ib-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+  .info-box .ib-val { font-family: 'Orbitron', monospace; font-size: 18px; color: var(--text); font-weight: 700; }
+
+  /* sealed GP section */
+  #sealed-gp-section { display: none; margin-bottom: 12px; }
+  #sealed-gp-section.visible { display: block; }
+
+  /* ── STAT LINES ── */
+  .stat-block { text-align: center; font-size: 12px; color: var(--muted); line-height: 1.9; margin-bottom: 14px; }
+
+  /* ── UPGRADES ── */
+  .sec-title { font-size: 10px; color: #444; text-align: center; letter-spacing: 2px; margin: 12px 0 8px; text-transform: uppercase; border-top: 1px solid var(--border); padding-top: 10px; }
+  .upg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .upg { padding: 10px 7px; border-radius: 8px; border: none; cursor: pointer; font-family: 'Share Tech Mono', monospace; font-size: 11px; line-height: 1.5; text-align: center; transition: transform 0.1s; background: #c88; color: #3a1a1a; }
+  .upg:hover:not(:disabled):not(.bought) { transform: scale(1.03); }
+  .upg:disabled:not(.bought) { background: #3a2020; color: #7a4a4a; cursor: not-allowed; }
+  .upg.bought { background: #1a2a1a; color: #5a9a5a; cursor: default; border: 1px solid #2a5a2a; }
+  .upg .ut { font-size: 12px; font-weight: bold; display: block; margin-bottom: 2px; }
+  .upg .ud { display: block; margin-bottom: 2px; }
+  .upg .uc { display: block; font-size: 10px; opacity: 0.7; }
+
+  /* QoL upgrades */
+  .qol-upg { padding: 10px; border-radius: 8px; border: 1px solid #1a3a3a; background: #061818; font-family: 'Share Tech Mono', monospace; font-size: 11px; line-height: 1.5; margin-bottom: 7px; cursor: pointer; transition: background 0.15s; }
+  .qol-upg:hover:not(.bought):not(:disabled) { background: #0a2424; }
+  .qol-upg.bought { background: #0a2a2a; border-color: var(--qol-dark); cursor: default; }
+  .qol-upg:disabled:not(.bought) { opacity: 0.4; cursor: not-allowed; }
+  .qol-upg .qt { font-size: 13px; font-weight: bold; color: var(--qol); display: block; margin-bottom: 2px; }
+  .qol-upg.bought .qt { color: #5ecfc8; }
+  .qol-upg .qd { color: #8acac4; display: block; margin-bottom: 3px; }
+  .qol-upg .qc { font-size: 10px; color: #3a7a78; }
+
+  /* ── MILESTONES ── */
+  .ms-list { display: flex; flex-direction: column; gap: 7px; }
+  .ms-item { padding: 9px 11px; border-radius: 7px; border: 1px solid #2a1e0a; background: #0e0a04; font-size: 11px; line-height: 1.6; }
+  .ms-item.unlocked { border-color: var(--kindling-dark); background: #130f05; }
+  .ms-name { font-family: 'Orbitron', monospace; font-size: 10px; color: #5a4a20; margin-bottom: 2px; }
+  .ms-item.unlocked .ms-name { color: var(--kindling); }
+  .ms-desc { color: #4a3a18; }
+  .ms-item.unlocked .ms-desc { color: #9a8a58; }
+  .ms-req { font-size: 10px; color: #3a2a08; margin-top: 2px; }
+  .ms-item.unlocked .ms-req { color: #5a4a1a; }
+
+  /* QoL Milestones */
+  .qms-item { padding: 9px 11px; border-radius: 7px; border: 1px solid #1a3a3a; background: #061818; font-size: 11px; line-height: 1.6; margin-bottom: 7px; }
+  .qms-item.unlocked { border-color: var(--qol-dark); background: #082020; }
+  .qms-name { font-family: 'Orbitron', monospace; font-size: 10px; color: #2a6a68; margin-bottom: 2px; }
+  .qms-item.unlocked .qms-name { color: var(--qol); }
+  .qms-desc { color: #2a6a68; }
+  .qms-item.unlocked .qms-desc { color: #8acac4; }
+  .qms-req { font-size: 10px; color: #1a4a48; margin-top: 2px; }
+
+  /* ── ACHIEVEMENTS ── */
+  .ach-grid { display: flex; flex-direction: column; gap: 7px; }
+  .ach-item { padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border); font-size: 12px; line-height: 1.5; background: #0d0d0d; }
+  .ach-item.unlocked { border-color: #5a5a1a; background: #131310; }
+  .ach-item .an { font-size: 12px; font-weight: bold; color: #555; }
+  .ach-item.unlocked .an { color: var(--yellow); }
+  .ach-item .ad { color: #3a3a3a; }
+  .ach-item.unlocked .ad { color: var(--muted); }
+  .ach-item .ab { font-size: 10px; color: #2a2a2a; margin-top: 1px; }
+  .ach-item.unlocked .ab { color: #6a6a2a; }
+  .ach-locked-notice { font-size: 11px; color: #333; text-align: center; padding: 8px; }
+
+  /* ── NOTIF ── */
+  #notif { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--genesis); color: #111; font-size: 12px; padding: 9px 18px; border-radius: 6px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+  #notif.show { opacity: 1; }
+
+  /* ── WIN ── */
+  #win-screen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 200; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
+  #win-screen.show { display: flex; }
+  #win-screen h1 { font-family: 'Orbitron', monospace; font-size: 44px; color: #fff; animation: glow 1.8s ease-in-out infinite; }
+  @keyframes glow { 0%,100%{text-shadow:0 0 40px rgba(255,255,255,0.4)} 50%{text-shadow:0 0 90px rgba(255,255,255,0.9)} }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div style="width:26px;"></div>
+  <div id="goal-text">
+    Reach <span class="hl">e(1e100)</span> Sealed Points to beat the game!<br>
+    You have <span class="hl" id="top-pts">0.00</span> points
+  </div>
+  <div id="version">v1.1.0</div>
+</div>
+
+<div id="sidenav">
+  <div class="nav-icon" id="settings-nav-icon" onclick="toggleSettings(event)" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" style="display:block">
+      <circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+    </svg>
+  </div>
+  <div class="nav-icon" onclick="notify('Fan-made TMT — Genesis Edition')">i</div>
+  <div class="nav-icon" onclick="notify('G=Genesis K=Kindling Q=QoL A=Achievements')">?</div>
+  <div class="nav-icon" style="color:#7289da;font-size:20px;">⊞</div>
+</div>
+
+<div id="settings-dropdown">
+  <div class="sdrop-title">⚙ Settings</div>
+  <button class="sdrop-btn" onclick="exportSave()">📤 Export Save</button>
+  <button class="sdrop-btn" onclick="importSave()">📥 Import Save</button>
+  <button class="sdrop-btn" id="theme-btn" onclick="toggleTheme()">🎨 Aqua Theme</button>
+  <div class="sdrop-divider"></div>
+  <button class="sdrop-btn" style="color:#88aaff" onclick="testGenesisStart()">🧪 Switch to Genesis Start</button>
+  <button class="sdrop-btn" style="color:#88aaff" onclick="testGenesisEnd()">🧪 Switch to Genesis End</button>
+  <button class="sdrop-btn" style="color:#4aff88" onclick="testMassStart()">🧪 Start of Mass Universe</button>
+  <div class="sdrop-divider"></div>
+  <button class="sdrop-btn sdrop-danger" onclick="hardReset()">🔴 Hard Reset</button>
+</div>
+
+<button id="ach-btn" onclick="openPanel('ach')">A</button>
+<button id="qol-side-btn" onclick="openPanel('qol')" title="Quality of Life">Q</button>
+<button id="uv-btn" onclick="openPanel('uv')" title="Universe Travel">UV</button>
+
+<div id="layout">
+  <div id="main-game">
+
+    <div id="points-display">
+      <div id="pts-label">You have <span class="big" id="main-pts">0.00</span> points</div>
+      <div id="pps">+0.00 / sec</div>
+    </div>
+    <!-- Sealed Points sub-display -->
+    <div class="sealed-sub" id="sealed-pts-display" style="color:var(--infinit)">
+      Sealed Points: <span class="ss-val" id="sealed-pts-val">—</span>
+      <span style="color:#2a7a50"> (+<span id="sealed-pts-rate">0</span> log/s)</span>
+    </div>
+
+    <div id="mat-display">Mat: <strong id="mat-main">0.00</strong> (+<span id="mat-rate-disp">0.00</span>/s)</div>
+    <!-- Sealed Mat sub-display -->
+    <div class="sealed-sub" id="sealed-mat-display" style="color:#a0d4a0">
+      Mat Power: <span class="ss-val" id="sealed-mat-val">—</span>
+    </div>
+    <div id="qol-display">QoL Points: <strong id="qp-main">0</strong></div>
+
+    <div id="node-tree">
+      <div class="tree-row"><button class="layer-node" id="genesis-node" onclick="openPanel('genesis')">G</button></div>
+      <div class="tree-conn" id="conn-gk"></div>
+      <div class="tree-row"><button class="layer-node" id="kindling-node" onclick="openPanel('kindling')">K</button></div>
+      <div class="tree-conn" id="conn-ki"></div>
+      <div class="tree-row" style="gap:40px">
+        <button class="layer-node" id="infinit-node" onclick="openPanel('infinit')">I</button>
+        <button class="layer-node" id="ut-node" onclick="openPanel('ut')">U</button>
+      </div>
+    </div>
+    <!-- Mass Universe tree (shown when in universe 1) -->
+    <div id="mass-node-tree" style="display:none;flex-direction:column;align-items:center;gap:0;margin-bottom:16px">
+      <!-- Row 0: Quarks -->
+      <div id="quarks-row" style="display:none;flex-direction:column;align-items:center;gap:0">
+        <div style="font-size:10px;color:#4a6a8a;letter-spacing:2px;margin-bottom:4px;font-family:'Share Tech Mono',monospace;">ROW 0</div>
+        <button class="layer-node" id="quarks-node" onclick="openPanel('quarks')" style="width:90px;height:90px;font-size:14px;font-family:'Orbitron',monospace;background:linear-gradient(135deg,#1a0a00,#001a00,#00001a);color:#ff6060;border:2px solid transparent;background-clip:padding-box;box-shadow:0 0 16px rgba(120,80,255,0.4),inset 0 0 20px rgba(0,0,0,0.5);">Quarks</button>
+      </div>
+      <div id="conn-quarks-ranks" style="width:2px;height:16px;background:#1e1e1e;display:none"></div>
+      <!-- Row ω: Ranks — always at the bottom, visible only with IM-06 -->
+      <div id="ranks-row" style="display:none;flex-direction:column;align-items:center;gap:0">
+        <div style="font-size:10px;color:#2a6a2a;letter-spacing:2px;margin-bottom:4px;font-family:'Share Tech Mono',monospace;">ROW ω</div>
+        <button class="layer-node" id="ranks-node" onclick="openPanel('ranks')" style="width:80px;height:80px;font-size:16px;font-family:'Orbitron',monospace;background:#002000;color:#00cc55;border:2px solid #004000;box-shadow:0 0 20px rgba(0,100,0,0.3);">Ranks</button>
+      </div>
+    </div>
+
+    <div id="progress-wrap">
+      <div class="pbar-label" id="progress-label">Progress to Genesis 1</div>
+      <div class="pbar-bg"><div class="pbar" id="progress-bar"></div></div>
+    </div>
+    <div id="sealed-progress-wrap">
+      <div class="pbar-label" id="sealed-progress-label">Sealed GP growing…</div>
+      <div class="pbar-bg"><div class="pbar" id="sealed-progress-bar"></div></div>
+    </div>
+    <!-- Sealed Points progress bar (shown when pts >= 1.7e308) -->
+    <div id="sealed-pts-wrap" style="width:280px;margin-bottom:14px;display:none">
+      <div class="pbar-label" id="sealed-pts-label">Sealed Points growing…</div>
+      <div class="pbar-bg"><div class="pbar" id="sealed-pts-bar" style="background:linear-gradient(90deg,#1a5a30,var(--infinit))"></div></div>
+    </div>
+    <!-- Sealed Infinitization sub-display -->
+    <div class="sealed-sub" id="sealed-inf-display" style="color:#7ab8ff">
+      Sealed Inf: <span class="ss-val" id="sealed-inf-main">—</span>
+    </div>
+
+  </div>
+
+  <!-- ── GENESIS PANEL ── -->
+  <div class="side-panel" id="genesis-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title genesis-c">— GENESIS —</div>
+
+      <div class="info-box"><div class="ib-label">Genesis Power</div><div class="ib-val" id="gp-count">0</div></div>
+
+      <div id="sealed-gp-section">
+        <div class="info-box">
+          <div class="ib-label">⚠ Sealed Power (rate +<span id="sealed-rate-disp">1.0</span>/s)</div>
+          <div class="ib-val" id="sealed-gp-value">—</div>
+          <div class="pbar-bg" style="margin-top:6px"><div class="pbar" id="sealed-gp-bar" style="background:linear-gradient(90deg,#555,#fff)"></div></div>
+          <div style="font-size:10px;color:#444;margin-top:4px" id="sealed-gp-sub">Need e1000 to unlock Kindling</div>
+        </div>
+      </div>
+
+      <button class="reset-btn" id="genesis-reset-btn" onclick="doGenesis()" disabled>
+        <div class="rt" id="genesis-btn-title">Reset for +1 Genesis Power</div>
+        <div style="font-size:11px;opacity:0.7" id="genesis-btn-sub">Need 1e-39 pts</div>
+      </button>
+
+      <div class="stat-block">
+        You have <span id="stat-pts">0</span> pts<br>
+        Best GP: <span id="stat-best">0</span> &nbsp;|&nbsp; Total Geneses: <span id="stat-total">0</span><br>
+        <span style="font-size:11px">Boost: <span id="stat-boost">1×</span> (×<span id="stat-base">2</span>/Genesis, cap <span id="stat-pps-cap">1</span>/s)</span><br>
+        <span style="font-size:11px;color:#666">Sealed bonus: <span id="stat-sealed-boost">—</span></span>
+      </div>
+
+      <div class="sec-title">Persistent Upgrades</div>
+      <div class="upg-grid" id="upgrades-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── KINDLING PANEL ── -->
+  <div class="side-panel" id="kindling-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title kindling-c">— KINDLING —</div>
+
+      <div class="info-box"><div class="ib-label">Kindling Points</div><div class="ib-val" id="kp-count">0</div></div>
+
+      <!-- Sealed Kindling Power (KM-07) -->
+      <div class="sealed-kp-section" id="sealed-kp-section">
+        <div class="info-box">
+          <div class="ib-label">⚠ Kindling Power (KP sealed at 1000)</div>
+          <div class="ib-val" id="sealed-kp-value">—</div>
+          <div class="pbar-bg" style="margin-top:6px"><div class="pbar" id="sealed-kp-bar" style="background:linear-gradient(90deg,#5a4020,var(--kindling))"></div></div>
+          <div style="font-size:10px;color:#5a4020;margin-top:4px" id="sealed-kp-sub">Rate: +1 log/s (accelerating)</div>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <div class="ib-label">Materialisation</div>
+        <div class="ib-val" id="mat-panel-val">0.00</div>
+        <div style="font-size:11px;color:#6a5a30;margin-top:3px" id="mat-panel-rate">+0.00/s</div>
+      </div>
+
+      <!-- Sealed Materialisation Power (KM-07, past 1e6 Mt) -->
+      <div class="sealed-kp-section" id="sealed-mat-section">
+        <div class="info-box">
+          <div class="ib-label">⚠ Materialisation Power (Mt capped at 1.75e11)</div>
+          <div class="ib-val" id="sealed-mat-panel-value">—</div>
+          <div class="pbar-bg" style="margin-top:6px"><div class="pbar" id="sealed-mat-bar" style="background:linear-gradient(90deg,#2a3a1a,#a0d4a0)"></div></div>
+          <div style="font-size:10px;color:#4a5a3a;margin-top:4px" id="sealed-mat-sub">Rate: +1 log/s (accelerating)</div>
+        </div>
+      </div>
+
+      <button class="reset-btn" id="kindling-reset-btn" onclick="doKindling()" disabled>
+        <div class="rt" id="kindling-btn-title">Gain +? Kindling Points</div>
+        <div style="font-size:11px;opacity:0.7" id="kindling-btn-sub">Fully resets Genesis</div>
+      </button>
+
+      <div class="stat-block">
+        Pts: <span id="kstat-pts">0</span><br>
+        Next KP threshold: <span id="kstat-next">50</span> pts<br>
+        <span style="font-size:10px;color:#5a4020">Points not spent. All thresholds crossed = KP earned.</span>
+      </div>
+
+      <div class="sec-title" style="color:#6a5a30;border-top-color:#2a1e0a;">Kindling Milestones</div>
+      <div class="ms-list" id="milestones-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── QoL PANEL ── -->
+  <div class="side-panel" id="qol-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title qol-c">— QUALITY OF LIFE —</div>
+
+      <div class="info-box"><div class="ib-label">QoL Points (Current / Total Ever)</div><div class="ib-val"><span id="qp-current">0</span> / <span id="qp-total">0</span></div></div>
+
+      <button class="reset-btn qol-convert-btn" id="qol-convert-1" onclick="convertQP(1)" disabled>
+        <div class="rt" id="qol-btn1-title">Convert 1000 pts → 1 QP</div>
+        <div style="font-size:11px;opacity:0.7">You have <span id="qol-btn1-pts">0</span> pts</div>
+      </button>
+      <button class="reset-btn qol-convert-btn" id="qol-convert-5" onclick="convertQP(5)" disabled style="display:none">
+        <div class="rt">Convert 2500 pts → 5 QP</div>
+        <div style="font-size:11px;opacity:0.7" id="qol-btn5-sub">Requires QM-01</div>
+      </button>
+      <button class="reset-btn qol-convert-btn" id="qol-convert-15" onclick="convertQP(15)" disabled style="display:none">
+        <div class="rt">Convert 7500 pts → 15 QP</div>
+        <div style="font-size:11px;opacity:0.7" id="qol-btn15-sub">Requires QM-03</div>
+      </button>
+
+      <div class="sec-title" style="color:var(--qol-dark);border-top-color:#1a3a3a">QoL Upgrades</div>
+      <div id="qol-upgrades-list"></div>
+
+      <div class="sec-title" id="qm-title" style="color:var(--qol-dark);border-top-color:#1a3a3a;display:none">QoL Milestones</div>
+      <div id="qol-milestones-list"></div>
+    </div>
+  </div>
+
+  <!-- ── ACHIEVEMENTS PANEL ── -->
+  <div class="side-panel" id="ach-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title yellow-c">— ACHIEVEMENTS —</div>
+      <div class="ach-grid" id="ach-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── INFINITIALISING PANEL ── -->
+  <div class="side-panel" id="infinit-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title infinit-c">— INFINITIALISING —</div>
+      <div class="info-box">
+        <div class="ib-label">Sealed Points</div>
+        <div class="ib-val" id="inf-sealed-pts-val">—</div>
+        <div class="pbar-bg" style="margin-top:6px"><div class="pbar" id="inf-sealed-pts-bar" style="background:linear-gradient(90deg,#1a5a30,var(--infinit))"></div></div>
+        <div style="font-size:10px;color:#2a7a50;margin-top:4px" id="inf-sealed-pts-sub">Grow to e(1e100) to win</div>
+      </div>
+      <div class="stat-block" id="inf-stats">
+        Points: <span id="inf-pts">0</span><br>
+        <span style="font-size:11px;color:#2a7a50">Points hardcapped at Number.MAX_VALUE.</span><br>
+        <span style="font-size:11px;color:#2a7a50">Reach 1.7e308 to start Sealed Points.</span>
+      </div>
+      <!-- Sealed Infinitization (shown at 25 Infinitizes) -->
+      <div id="sealed-inf-section" style="display:none;margin-bottom:12px">
+        <div class="info-box" style="border-color:#2a5a8a;background:#06101a">
+          <div class="ib-label" style="color:#4a8aca">⚠ Sealed Infinitization (grows by ^10 and ^^1+ε /s)</div>
+          <div class="ib-val" id="sealed-inf-val" style="color:#7ab8ff">—</div>
+          <div style="font-size:10px;color:#3a6a9a;margin-top:3px" id="sealed-inf-sub">LL: —</div>
+        </div>
+      </div>
+      <button class="reset-btn" id="infinit-reset-btn" onclick="doInfinit()" disabled style="background:var(--infinit);color:#0a2a1a">
+        <div class="rt" id="infinit-btn-title">Requires 1.7e308 pts</div>
+        <div style="font-size:11px;opacity:0.7">Resets everything below</div>
+      </button>
+
+      <div class="sec-title" style="color:#3a6a8a;border-top-color:#1a2a3a;margin-top:8px">Infinit Milestones</div>
+      <div id="im-list"></div>
+    </div>
+  </div>
+
+  <!-- ── UPGRADE TREE PANEL ── -->
+  <div class="side-panel" id="ut-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title" style="color:#c060ff">— UPGRADE TREE —</div>
+      <div class="stat-block" style="color:#8060c0;margin-bottom:10px">
+        You have <span id="ut-pts">0.00</span> points
+      </div>
+      <div id="ut-upgrades-list"></div>
+    </div>
+  </div>
+
+  <!-- ── RANKS PANEL (Mass Universe — Layer ω) ── -->
+  <div class="side-panel" id="ranks-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title" style="color:#00cc55">— RANKS —</div>
+      <div class="info-box" style="border-color:#1a4a2a;background:#010e03">
+        <div class="ib-label" style="color:#3a9a5a">Current Rank</div>
+        <div class="ib-val" id="rank-val" style="color:#00cc55">0</div>
+        <div style="font-size:11px;color:#2a6a3a;margin-top:3px" id="rank-sub">Buy Rank 1 to begin.</div>
+      </div>
+      <div id="rank-mass-display" class="stat-block" style="color:#3a9a5a;margin-bottom:10px">
+        Mass: <span id="rank-mass">0.00</span> &nbsp;|&nbsp; +<span id="rank-mass-rate">0.00</span>/s
+      </div>
+      <div id="ranks-list"></div>
+    </div>
+  </div>
+
+  <!-- ── QUARKS PANEL (Mass Universe — Row 0) ── -->
+  <div class="side-panel" id="quarks-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title" style="background:linear-gradient(90deg,#ff4040,#40ff40,#4040ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">— QUARKS —</div>
+      <div class="info-box" style="border-color:#1a3a5a;background:#00080e">
+        <div class="ib-label" style="color:#3a7aaa">Quarks</div>
+        <div class="ib-val" id="quarks-val" style="color:#4ab8ff">0</div>
+        <div style="font-size:11px;color:#2a5a7a;margin-top:3px" id="quarks-rate">Mass ×<span id="quarks-mult">1</span></div>
+      </div>
+      <div id="quark-power-section" style="display:none">
+        <div class="info-box" style="border-color:#3a1a6a;background:#08001a">
+          <div class="ib-label" style="color:#8a4aee">Quark Power</div>
+          <div class="ib-val" id="quark-power-val" style="color:#c090ff">0.00</div>
+          <div style="font-size:11px;color:#5a2aaa;margin-top:3px" id="quark-power-rate">+0.00/s</div>
+        </div>
+      </div>
+      <button class="reset-btn" id="quark-buy-btn" onclick="buyQuark()" disabled style="background:#001a2a;color:#4ab8ff;border:1px solid #0a3a5a">
+        <div class="rt" id="quark-buy-title">Buy Quark</div>
+        <div style="font-size:11px;opacity:0.7" id="quark-buy-sub">Cost: 1e-100 Mass | Resets for ×2.5 next</div>
+      </button>
+      <div class="stat-block" style="color:#2a5a7a;font-size:11px">
+        Each Quark ×1.95 Mass gain. Cost ×2.5 per purchase.
+      </div>
+    </div>
+  </div>
+  <div class="side-panel" id="uv-panel">
+    <div class="panel-inner">
+      <button class="panel-back" onclick="closePanel()">← Back</button>
+      <div class="panel-title uv-c">— UNIVERSE TRAVEL —</div>
+
+      <div class="info-box" style="border-color:#5a2a8a;background:#0e0520;">
+        <div class="ib-label" style="color:#8844cc;">Current Universe</div>
+        <div class="ib-val" id="uv-current-name" style="color:#aa66ff;">Genesis Universe</div>
+      </div>
+
+      <div id="uv-next-section">
+        <div class="stat-block" id="uv-next-hint" style="color:#6a3a9a;font-size:12px;margin-bottom:12px;">
+          Infinit once to unlock the Mass Universe.
+        </div>
+      </div>
+
+      <div id="uv-universes-list"></div>
+    </div>
+  </div>
+
+<div id="notif"></div>
+<div id="win-screen">
+  <h1>YOU WIN!</h1>
+  <p style="color:#aaa">You reached 1e-80 Mass.</p>
+  <p style="color:#444;font-size:13px">Congratulations, Modder.</p>
+  <div style="display:flex;gap:16px;margin-top:8px">
+    <button onclick="state.won=false;document.getElementById('win-screen').classList.remove('show')" style="padding:12px 28px;background:#1a1a1a;border:1px solid #444;border-radius:8px;color:#d0d0d0;font-family:'Share Tech Mono',monospace;font-size:14px;cursor:pointer;">Continue</button>
+    <button onclick="hardReset()" style="padding:12px 28px;background:#2a0000;border:1px solid #c77;border-radius:8px;color:#f88;font-family:'Share Tech Mono',monospace;font-size:14px;cursor:pointer;">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════
+const WIN_SEALED_PTS_LOG = 500; // also used as reference but WIN is points-based
+const WIN_GOAL_LOG = 1e100; // win when sealedPtsLog >= 1e100 (i.e. Sealed Points = 10^(10^100))
+const BASE_PPS = 1e-40;
+const SEALED_LOG_TARGET = 1000;
+const KP_BASE = 50, KP_SCALE = 1.35;
+const KP_HARDCAP = 1000;       // KM-07: KP sealed at this
+const MAT_HARDCAP = 1.75e11;     // KM-07: Mt hardcapped at 1.75e11 after sealing
+const PTS_SEAL_AT  = 1.7e308;           // Sealed Points start here
+const PTS_HARDCAP  = Number.MAX_VALUE;   // Points never exceed ~1.7976e308
+const INFINIT_REQ  = 1.7e308;            // Infinitialising layer threshold
+
+function genesisCost(n) { return n * n * 1e-39; }
+function kindlingThreshold(n) { return KP_BASE * Math.pow(KP_SCALE, n - 1); }
+function kpForPoints(pts) {
+  if (pts < KP_BASE) return 0;
+  return Math.floor(1 + Math.log(pts / KP_BASE) / Math.log(KP_SCALE));
+}
+function matRate(kp, mat) {
+  if (kp <= 0) return 0;
+  const sb = 0.5 * Math.pow(Math.max(mat, 1), 0.075) + 1;
+  return Math.pow(kp, 1.65) * sb;
+}
+function matPointBoost(mat) { return mat <= 0 ? 1 : 3 * Math.pow(mat, 0.28) + 1; }
+
+// ═══════════════════════════════════════
+// UPGRADES
+// ═══════════════════════════════════════
+const UPGRADES = [
+  { id: 'ignite',  name: 'Ignite',  desc: '+1e-40 pts/sec',      cost: 1  },
+  { id: 'kindle',  name: 'Kindle',  desc: '3× all point gain',   cost: 2  },
+  { id: 'flare',   name: 'Flare',   desc: '+1e-39 pts/sec',      cost: 3  },
+  { id: 'blaze',   name: 'Blaze',   desc: '10× all gain',        cost: 5  },
+  { id: 'inferno', name: 'Inferno', desc: 'pts^0.3 × 1e-41/s',  cost: 7  },
+  { id: 'nova',    name: 'Nova',    desc: '1e4× all gain',       cost: 12 },
+  { id: 'pulsar',  name: 'Pulsar',  desc: 'pts^0.5 × 1e-30/s',  cost: 18 },
+  { id: 'cosmic',  name: 'Cosmic',  desc: '1e8× all gain',       cost: 30 },
+];
+const UPGRADES_KM02 = [
+  { id: 'radiance', name: 'Radiance', desc: 'pts^0.6 × 1e-20/s', cost: 35 },
+  { id: 'eternal',  name: 'Eternal',  desc: '1e12× all gain',    cost: 40 },
+];
+const ALL_UPGRADES = [...UPGRADES, ...UPGRADES_KM02];
+
+// ═══════════════════════════════════════
+// UPGRADE TREE
+// ═══════════════════════════════════════
+const UT_UPGRADES = [
+  { id: 'ut01', name: 'UT-01 — Spark',   desc: '×100 all Points.',      cost: 1e150  },
+  { id: 'ut02', name: 'UT-02 — Ignition', desc: 'Points^1.15 multiplier.', cost: 1.5e183 },
+  { id: 'ut03', name: 'UT-03 — Supernova', desc: '×1e10 Points. Points^1.0005 multiplier.', cost: 7e292 },
+  // More upgrades to be added later
+];
+
+function buyUTUpgrade(id) {
+  const upg = UT_UPGRADES.find(u => u.id === id);
+  if (!upg || state.utBought[id] || state.points < upg.cost) return;
+  state.points -= upg.cost;
+  state.utBought[id] = true;
+  checkAchievements(); checkMilestones();
+}
+
+function getUTMult() {
+  let m = 1;
+  if (state.utBought['ut01']) m *= 100;
+  if (state.utBought['ut02']) m *= Math.pow(Math.max(state.points, 1), 0.15);
+  if (state.utBought['ut03']) m *= 1e10 * Math.pow(Math.max(state.points, 1), 0.0005);
+  return m;
+}
+
+// ═══════════════════════════════════════
+// RANKS
+// ═══════════════════════════════════════
+const RANK_COSTS = [0, 9.99e-101, 1.00e-85]; // index = rank number
+const RANK_DESCS = [
+  '',
+  'Unlocks QUARKS. Gain 5e-101 Mass per second.',
+  'Unlocks Quark Power.',
+];
+
+function getMassRate() {
+  let rate = 0;
+  if (state.rank >= 1) rate += 5e-101; // Rank 1 base
+  // Each quark ×1.95 on mass gain
+  if (state.quarks > 0) rate *= Math.pow(2.45, state.quarks);
+  // Quark Power boosts mass by QP^(1/1.75)
+  if (state.rank >= 2 && state.quarkPower > 0) rate *= Math.pow(state.quarkPower, 1/1.75);
+  return rate;
+}
+
+function getQuarkPowerRate() {
+  if (state.rank < 2 || state.quarks <= 0) return 0;
+  return 1 + 2 * Math.pow(state.quarks + 5, 1.25);
+}
+
+function buyRank() {
+  const nextRank = (state.rank||0) + 1;
+  if (nextRank > 2) return;
+  const cost = RANK_COSTS[nextRank];
+  if ((state.mass||0) < cost) return;
+  state.mass = 1e-100;
+  state.rank = nextRank;
+}
+
+function buyQuark() {
+  if ((state.rank||0) < 1) return;
+  const cost = state.quarkCost || 1e-100;
+  if ((state.mass||0) < cost) return;
+  state.mass = 0;
+  state.quarks = (state.quarks||0) + 1;
+  const nextMult = (state.quarkCostMult || 1.6) + 0.0625; // next multiplier is current + 0.0625
+  state.quarkCost = cost * nextMult;
+  state.quarkCostMult = nextMult;
+}
+
+const RM = [
+  { id: 'rm01', name: 'RM-01 — Awakening',
+    desc: 'Unlock Ranks 1 & 2 in the Mass Universe.',
+    reqText: 'Automatically unlocked.',
+    req: s => s.nextUniverseUnlocked },
+];
+const IM = [
+  { id: 'im01', name: 'IM-01 — Float',
+    corrupt: false,
+    desc: 'Keep all of the QoL Layer on Infinitize. Generate QoL Points at 15 × √Points × ⁴√QoL Points per second.',
+    reqText: '1 Infinitize',
+    req: s => (s.infinitPoints||0) >= 1 },
+  { id: 'im02', name: 'IM-02 — Corrupt',
+    corrupt: true,
+    corruptName: '1M_02 -=- CorRupt',
+    corruptDesc: 'Ke3p a1l ofF the f1rst haalf 0f Genesiss uPgr8des oN InffiN1tiZe.',
+    cleanDesc:   'Keep all of the first half of Genesis upgrades on Infinitize.',
+    reqText: '3 Infinitizes',
+    req: s => (s.infinitPoints||0) >= 3 },
+  { id: 'im03', name: 'IM-03 — Effort',
+    corrupt: true,
+    corruptName: 'ImM=3e0 __=~ EfrOfrt',
+    corruptDesc: 'Ke3p Gen3ers1x a&d Km=01-kM~*5 0n Inf1nItIZe.',
+    cleanDesc:   'Keep all Genesis upgrades and KM-01 through KM-05 on Infinitize. Sets Sealed Power to 1e1000.',
+    reqText: '5 Infinitizes',
+    req: s => (s.infinitPoints||0) >= 5 },
+  { id: 'im04', name: 'IM-04 — Stabilize',
+    corrupt: false,
+    desc: 'Keep all of Kindling on Infinitize. Uncorrupts IM-02 & IM-03.',
+    reqText: '10 Infinitizes',
+    req: s => (s.infinitPoints||0) >= 10 },
+  { id: 'im05', name: 'IM-05 — Accept',
+    corrupt: false,
+    desc: 'Keep all Achievements on Infinitize. ×1.5 all Sealed stats growth. ×2 their growth rate. Upgrades Float: 15×√Pts×⁴√QP → log₂(Pts)×√QP.',
+    reqText: '16 Infinitizes',
+    req: s => (s.infinitPoints||0) >= 16 },
+  { id: 'im06', name: 'IM-06 — Final',
+    corrupt: false,
+    desc: 'Keep Sealed Stats, Kindling Power, Genesis Power, and 1e100 + √Points on Infinitize. Unlocks Ranks.',
+    reqText: '25 Infinitizes',
+    req: s => (s.infinitPoints||0) >= 25 },
+];
+function him(id) { return !!(state.infinitMilestones && state.infinitMilestones[id]); }
+function imCorrupt(m) { return m.corrupt && !him('im04'); }
+
+const QOL_UPGRADES = [
+  { id: 'qol01', name: 'QoL-01 — Quality', cost: 1,
+    desc: 'Keep the first 2 Genesis upgrades on all resets.' },
+  { id: 'qol02', name: 'QoL-02 — Of', cost: 1,
+    desc: 'Keep 10 Genesis Power (boost included) and Sealed Power^0.1 on Kindling reset.' },
+  { id: 'qol03', name: 'QoL-03 — Life', cost: 1,
+    desc: 'Raise the 1 PPS cap to 100 PPS. Above-cap soft rate: 0.0015. ×1.25 pts, ×1.25 Mt.' },
+  { id: 'qol04', name: 'QoL-04 — Loving', cost: 2,
+    desc: 'Unlock 8 new achievements, Autosave to LocalStorage, and Aqua Theme.' },
+];
+
+// ═══════════════════════════════════════
+// KINDLING MILESTONES
+// ═══════════════════════════════════════
+const KM = [
+  { id: 'km01', name: 'KM-01 — Embers Reborn',
+    desc: 'Genesis boost per power ×1.9 (not ×2), but ×5 Points.',
+    reqText: '1 KP, 15 Mt',
+    req: s => s.kindlingPoints >= 1 && s.materialisation >= 15 },
+  { id: 'km02', name: 'KM-02 — Conflagration',
+    desc: '×1e6 Sealed Power/sec, ×5 pts. Genesis cap→150; past 100 Genesis ×1.1 pts each. Sealing at 75 GP. 2 new Genesis upgrades.',
+    reqText: '500 pts, 100 Mt, 3 KP',
+    req: s => s.points >= 500 && s.materialisation >= 100 && s.kindlingPoints >= 3 },
+  { id: 'km03', name: 'KM-03 — Eternal Flame',
+    desc: '×15 Points.',
+    reqText: '15 KP',
+    req: s => s.kindlingPoints >= 15 },
+  { id: 'km04', name: 'KM-04 — Overdrive',
+    desc: 'Each Genesis click can earn up to 5 GP at once (based on thresholds you can cover). Lowers Radiance/Eternal costs to 35 & 40.',
+    reqText: '150 GP, 50 KP',
+    req: s => s.genesisPoints >= 150 && s.kindlingPoints >= 50 },
+  { id: 'km05', name: 'KM-05 — Inception',
+    desc: 'Unlocks the QoL layer. Convert 1000 pts → 1 QP. ×50 Mt. Unlocks 8 new achievements.',
+    reqText: '10,000 Mt, 150 GP, 1,250 pts, e1000 SP, 8 Achievements',
+    req: s => s.materialisation >= 10000 && s.genesisPoints >= 150 && s.points >= 1250
+           && s.sealedGPLog >= 1000 && Object.keys(s.unlockedAch).length >= 8 },
+  { id: 'km06', name: 'KM-06 — Foundation',
+    desc: 'Unlock QoL Milestones.',
+    reqText: '3 QP, 500,000 Mt',
+    req: s => s.qolPoints >= 3 && s.materialisation >= 500000 },
+  { id: 'km07', name: 'KM-07 — Kindling Sealed',
+    desc: 'KP hardcapped at 1,000. Gain Kindling Power exponentially. Materialisation hardcapped at 1.75e11; gain Materialisation Power past that.',
+    reqText: '1,000 KP',
+    req: s => s.kindlingPoints >= 1000 },
+  { id: 'km08', name: 'KM-08 — Ascension',
+    desc: 'All Genesis upgrades are free. Unlocks the Upgrade Tree layer below Infinitialising.',
+    reqText: '1e100 pts',
+    req: s => s.points >= 1e100 },
+];
+
+// ═══════════════════════════════════════
+// QOL MILESTONES
+// ═══════════════════════════════════════
+const QM = [
+  { id: 'qm01', name: 'QM-01 — Refinement',
+    desc: 'QP conversion costs 500 pts (not 1000). Unlocks "Buy 5 QP" button (2500 pts → 5 QP).',
+    reqText: '3 Total QP',
+    req: s => s.totalQolPoints >= 3 },
+  { id: 'qm02', name: 'QM-02 — Mastery',
+    desc: 'Keep 3rd & 4th Genesis upgrades on Kindle, keep 10 more GP, keep SP^0.15, above-cap raised to 0.01.',
+    reqText: '5 Total QP',
+    req: s => s.totalQolPoints >= 5 },
+  { id: 'qm03', name: 'QM-03 — Transcendence',
+    desc: 'Unlocks "Buy 15 QP" button (7500 pts → 15 QP).',
+    reqText: '30 QP',
+    req: s => s.totalQolPoints >= 30 },
+  { id: 'qm04', name: 'QM-04 — Preservation',
+    desc: 'Keeps ALL Genesis upgrades, KM-05, and KM-02 on all Kindling resets.',
+    reqText: '50 QP',
+    req: s => s.totalQolPoints >= 50 },
+];
+
+// ═══════════════════════════════════════
+// ACHIEVEMENTS  (base 9, +8 with KM-05, +8 with QoL-04)
+// ═══════════════════════════════════════
+const ACH_BASE = [
+  { id: 'firstgp',  name: 'Awakening',    desc: 'First Genesis.',          bonus: '5% gain',    check: s => s.totalGenesis >= 1   },
+  { id: 'gp5',      name: 'Veteran',      desc: '5 Geneses.',              bonus: '5% gain',    check: s => s.totalGenesis >= 5   },
+  { id: 'gp10',     name: 'Ascendant',    desc: '10 Geneses.',             bonus: '2× gain',    check: s => s.totalGenesis >= 10  },
+  { id: 'gp25',     name: 'Transcendent', desc: '25 Geneses.',             bonus: '10× gain',   check: s => s.totalGenesis >= 25  },
+  { id: 'sealed',   name: 'Sealed Away',  desc: 'Seal Genesis.',           bonus: 'SP ×1.5 rate', check: s => s.genesisSealed     },
+  { id: 'kindled',  name: 'First Flame',  desc: 'Earn first KP.',          bonus: '2× mat',     check: s => s.kindlingPoints >= 1 },
+  { id: 'pts1e30',  name: 'Quantum',      desc: 'Reach 1e-30 pts.',        bonus: '2× gain',    check: s => s.points >= 1e-30     },
+  { id: 'pts1e10',  name: 'Terrestrial',  desc: 'Reach 1e10 pts.',         bonus: '2× gain',    check: s => s.points >= 1e10      },
+  { id: 'buyall',   name: 'Hoarder',      desc: 'Buy all base upgrades.',  bonus: '1e3× gain',  check: s => UPGRADES.every(u => s.bought[u.id]) },
+];
+const ACH_KM05 = [
+  { id: 'kp5',      name: 'Five Flames',   desc: 'Reach 5 KP.',            bonus: '2× mat',     check: s => s.kindlingPoints >= 5   },
+  { id: 'kp20',     name: 'Blazing',       desc: 'Reach 20 KP.',           bonus: '5× gain',    check: s => s.kindlingPoints >= 20  },
+  { id: 'mat1e6',   name: 'Materialized',  desc: '1e6 Materialisation.',          bonus: '2× mat',     check: s => s.materialisation >= 1e6  },
+  { id: 'mat1e12',  name: 'Crystallized',  desc: 'Mat Power reaches e12.',         bonus: '5× mat',     check: s => s.sealedMatLog >= 12      },
+  { id: 'gp150',    name: 'Apex Genesis',  desc: 'Hit the Genesis cap.',            bonus: '2× SP rate', check: s => s.totalGenesis >= 150     },
+  { id: 'pts1e50',  name: 'Dimensional',   desc: 'Reach 1e50 pts.',                 bonus: '10× gain',   check: s => s.points >= 1e50          },
+  { id: 'km_trio',  name: 'Triad',         desc: 'Unlock KM-01/02/03.',             bonus: '5× gain',    check: s => s.milestones['km01'] && s.milestones['km02'] && s.milestones['km03'] },
+  { id: 'pts1e80',  name: 'Penultimate',   desc: 'Reach 1e80 pts.',                 bonus: '100× gain',  check: s => s.points >= 1e80          },
+];
+const ACH_QOL04 = [
+  { id: 'qp10',     name: 'Quality Life',  desc: '10 QP earned.',                  bonus: '2× gain',    check: s => s.totalQolPoints >= 10  },
+  { id: 'qp50',     name: 'Living Well',   desc: '50 QP earned.',                  bonus: '10× gain',   check: s => s.totalQolPoints >= 50  },
+  { id: 'mat1e20',  name: 'Nebular',       desc: 'Mat Power reaches e20.',          bonus: '10× mat',    check: s => s.sealedMatLog >= 20    },
+  { id: 'mat1e50',  name: 'Stellar Core',  desc: 'Mat Power reaches e50.',          bonus: '100× mat',   check: s => s.sealedMatLog >= 50    },
+  { id: 'all_qol',  name: 'Complete',      desc: 'Buy all QoL upgrades.',  bonus: '2× everything', check: s => QOL_UPGRADES.every(u => s.qolBought[u.id]) },
+  { id: 'qm_done',  name: 'Perfected',     desc: 'Unlock all QM.',         bonus: '5× everything', check: s => QM.every(m => s.qolMilestones[m.id]) },
+  { id: 'kp100',    name: 'Century Flame', desc: '100 total KP.',          bonus: '2× mat+pts', check: s => s.kindlingPoints >= 100 },
+  { id: 'pts1e90',  name: 'Near Victory',  desc: 'Reach 1e90 pts.',        bonus: '1000× gain', check: s => s.points >= 1e90        },
+];
+const ACH_KM07 = [
+  { id: 'kpsealed',   name: 'Sealed Kindling',  desc: 'Reach 1000 KP and seal.',         bonus: '5× gain',      check: s => s.kindlingPoints >= 1000 },
+  { id: 'kpow',       name: 'Kindling Power',    desc: 'Gain Kindling Power.',             bonus: '2× KP rate',   check: s => isFinite(s.sealedKPLog) && s.sealedKPLog > 0 },
+  { id: 'matsealed',  name: 'Material Sealed',   desc: 'Reach 1.75e11 Materialisation.',  bonus: '5× mat',       check: s => s.materialisation >= 1.75e11 },
+  { id: 'matpow',     name: 'Material Power',    desc: 'Gain Materialisation Power.',      bonus: '2× mat rate',  check: s => isFinite(s.sealedMatLog) && s.sealedMatLog > 0 },
+  { id: 'kpow1e6',    name: 'Kindling Surge',    desc: 'KP Power reaches e6.',             bonus: '10× gain',     check: s => s.sealedKPLog >= 6 },
+  { id: 'matpow1e6',  name: 'Material Surge',    desc: 'Mat Power reaches e6.',            bonus: '10× mat',      check: s => s.sealedMatLog >= 6 },
+  { id: 'pts1e200',   name: 'Transcendent',      desc: 'Reach 1e200 pts.',                 bonus: '1e6× gain',    check: s => s.points >= 1e200 },
+  { id: 'pts_cap',    name: 'The Wall',           desc: 'Reach the float cap (1.7e308).',  bonus: '1e12× gain',   check: s => s.points >= 1.7e308 },
+];
+function getAllAch(s) {
+  let a = [...ACH_BASE];
+  if (s.milestones['km05']) a = [...a, ...ACH_KM05];
+  if (s.milestones['km07']) a = [...a, ...ACH_KM07];
+  if (s.qolBought['qol04']) a = [...a, ...ACH_QOL04];
+  return a;
+}
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+function freshState() {
+  return {
+    points:0, genesisPoints:0, bestGP:0, totalGenesis:0,
+    genesisSealed:false, sealedGPLog:-Infinity, sealedGPLogRate:0,
+    kindlingUnlocked:false, kindlingPoints:0, materialisation:0,
+    // Kindling Power (KM-07)
+    sealedKPLog:-Infinity, sealedKPLogRate:0,
+    // Materialisation Power (KM-07, past 1e6 Mt)
+    sealedMatLog:-Infinity, sealedMatLogRate:0,
+    // Sealed Points (past 1.7e308 pts)
+    sealedPtsLog:-Infinity, sealedPtsLogRate:0,
+    // Sealed Infinitization (at 25 Infinitizes; stored as log10(log10(SI)))
+    sealedInfLL:-Infinity,
+    // Infinitialising
+    infinitUnlocked:false, infinitPoints:0,
+    universe:0,            // 0 = Genesis, 1 = Mass Universe
+    nextUniverseUnlocked:false,
+    mass:1e-100,             // Mass stat (Mass Universe) — never below 1e-100
+    massLogRate:0,
+    rank:0,                // 0=none, 1, 2
+    quarks:0,              // quarks owned
+    quarkCost:1e-100,       // current quark cost (×2.5 each purchase)
+    quarkPower:0,          // accumulated Quark Power
+    qolUnlocked:false, qolPoints:0, totalQolPoints:0,
+    bought:{}, milestones:{}, qolBought:{}, qolMilestones:{}, utBought:{}, infinitMilestones:{},
+    unlockedAch:{}, activePanel:null, won:false, aquaTheme:false,
+  };
+}
+let state = freshState();
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+const hm  = id => !!state.milestones[id];
+const hqm = id => !!state.qolMilestones[id];
+const hq  = id => !!state.qolBought[id];
+
+// Universal sealed boost: x(log(log(log(amt^2))) + 1.25)^1.1
+// amt stored as log10, so log(amt^2) = 2*logVal
+function sealedBoostFromLog(logVal) {
+  if (!isFinite(logVal) || logVal <= 0) return 1;
+  const l2 = Math.log10(2 * logVal);
+  if (l2 <= 0) return 1;
+  const l3 = Math.log10(l2);
+  const inner = isFinite(l3) ? l3 : 0;
+  return Math.pow(inner + 1.25, 1.1);
+}
+function getAllSealedBoost() {
+  return sealedBoostFromLog(state.sealedGPLog)
+       * sealedBoostFromLog(state.sealedKPLog)
+       * sealedBoostFromLog(state.sealedMatLog)
+       * sealedBoostFromLog(state.sealedPtsLog);
+}
+
+function genesisSealAt() { return hm('km02') ? 75 : 100; }
+function genesisCap()    { return hm('km02') ? 150 : 100; }
+function genesisBase()   { return hm('km01') ? 1.9 : 2; }
+function genesisBoost(n) { return Math.pow(genesisBase(), n); }
+function aboveCapBoost() {
+  if (!hm('km02')) return 1;
+  return Math.pow(1.1, Math.max(state.totalGenesis - 100, 0));
+}
+function sealedPointBoost() {
+  if (!state.genesisSealed || state.sealedGPLog <= 1) return 0;
+  const l2 = Math.log10(state.sealedGPLog);
+  if (l2 <= 0) return 0;
+  const l3 = Math.log10(l2);
+  return isFinite(l3) ? 2.5 * l3 : 0;
+}
+function ppsCap()     { return hq('qol03') ? 100 : 1; }
+function softRate()   { return hqm('qm02') ? 0.01 : (hq('qol03') ? 0.0015 : 0); }
+function qpCostPer1() { return hqm('qm01') ? 500 : 1000; }
+
+function getUpgradeMult() {
+  let m = 1;
+  if (state.bought['kindle'])   m *= 3;
+  if (state.bought['blaze'])    m *= 10;
+  if (state.bought['nova'])     m *= 1e4;
+  if (state.bought['cosmic'])   m *= 1e8;
+  if (state.bought['eternal'])  m *= 1e12;
+  return m;
+}
+function getAchMult() {
+  let m = 1;
+  const bonuses = {firstgp:1.05,gp5:1.05,gp10:2,gp25:10,pts1e30:2,pts1e10:2,buyall:1e3,
+                   kp20:5,mat1e12:1,pts1e50:10,km_trio:5,pts1e80:100,qp10:2,qp50:10,
+                   all_qol:2,qm_done:5,kp100:2,pts1e90:1000,
+                   kpsealed:5,kpow1e6:10,matpow1e6:10,pts1e200:1e6,pts_cap:1e12};
+  for (const [id,v] of Object.entries(bonuses)) if (state.unlockedAch[id]) m *= v;
+  return m;
+}
+function getMilestoneMult() {
+  let m = 1;
+  if (hm('km01')) m *= 5;
+  if (hm('km02')) m *= 5;
+  if (hm('km03')) m *= 15;
+  return m;
+}
+function getQolMult() {
+  let m = 1;
+  if (hq('qol03')) m *= 1.25;
+  if (state.unlockedAch['all_qol']) m *= 2;
+  if (state.unlockedAch['qm_done']) m *= 5;
+  return m;
+}
+function getMatMult() {
+  let m = 1;
+  if (hm('km05')) m *= 50;
+  if (hq('qol03')) m *= 1.25;
+  if (state.unlockedAch['mat1e6'])  m *= 2;
+  if (state.unlockedAch['mat1e12']) m *= 5;
+  if (state.unlockedAch['mat1e20']) m *= 10;
+  if (state.unlockedAch['mat1e50']) m *= 100;
+  if (state.unlockedAch['kp100'])   m *= 2;
+  if (state.unlockedAch['all_qol']) m *= 2;
+  if (state.unlockedAch['qm_done']) m *= 5;
+  if (state.unlockedAch['kindled']) m *= 2;
+  return m;
+}
+function sealedPointBoost() { return 0; } // legacy stub — replaced by getAllSealedBoost
+function getPPS() {
+  let add = BASE_PPS;
+  if (state.bought['ignite'])   add += 1e-40;
+  if (state.bought['flare'])    add += 1e-39;
+  if (state.bought['inferno'])  add += Math.pow(Math.max(state.points,0), 0.3) * 1e-41;
+  if (state.bought['pulsar'])   add += Math.pow(Math.max(state.points,0), 0.5) * 1e-30;
+  if (state.bought['radiance']) add += Math.pow(Math.max(state.points,0), 0.6) * 1e-20;
+  // Genesis/milestone/ach multipliers go through the cap
+  const mult = getUpgradeMult() * getAchMult() * genesisBoost(state.totalGenesis)
+               * getMilestoneMult() * aboveCapBoost() * getQolMult();
+  const rawFull = add * mult;
+  // If overflow, clamp to MAX_VALUE rather than falling back to bare `add`
+  const raw = isFinite(rawFull) ? rawFull : Number.MAX_VALUE;
+  const cap = ppsCap(), sr = softRate();
+  let capped = raw <= cap ? raw : cap + Math.min(raw - cap, 1e300) * sr;
+  if (!isFinite(capped)) capped = cap;
+  // UT upgrades, mat boost, and sealed boosts are all POST-cap
+  const sbMat  = isFinite(matPointBoost(state.materialisation)) ? matPointBoost(state.materialisation) : 1;
+  const sbSeal = isFinite(getAllSealedBoost()) ? getAllSealedBoost() : 1;
+  const result = capped * sbMat * sbSeal * getUTMult();
+  return (isFinite(result) && !isNaN(result)) ? result : capped;
+}
+
+// How many GP a single Genesis click earns (KM-04: up to 5)
+function genesisGPToEarn() {
+  if (!hm('km04')) return 1;
+  let earned = 0, costSum = 0;
+  while (earned < 5) {
+    costSum += genesisCost(state.totalGenesis + 1 + earned);
+    if (state.points >= costSum) earned++;
+    else break;
+  }
+  return Math.max(earned, 1);
+}
+
+// ═══════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════
+function doGenesis() {
+  const cap = genesisCap(), sealAt = genesisSealAt();
+  if (state.totalGenesis >= cap) return;
+  const toEarn = genesisGPToEarn();
+  // Check we can afford at least the first threshold
+  if (state.points < genesisCost(state.totalGenesis + 1)) return;
+  state.genesisPoints += toEarn;
+  if (state.genesisPoints > state.bestGP) state.bestGP = state.genesisPoints;
+  state.totalGenesis += toEarn;
+  state.points = 0;
+  checkAchievements(); checkMilestones();
+  if (!state.genesisSealed && state.totalGenesis >= sealAt) {
+    state.genesisSealed = true;
+    state.sealedGPLog = Math.log10(Math.max(state.genesisPoints, 1));
+    state.sealedGPLogRate = 1;
+    notify(`Genesis #${sealAt} — Power sealing begins! Resets continue to ${cap}.`);
+    checkAchievements();
+  } else if (state.totalGenesis >= cap) {
+    notify(`Genesis #${cap} — Hard cap! No more resets.`);
+  } else {
+    notify(`Genesis! +${toEarn} GP (total: ${state.genesisPoints}) | Boost: ${fmt(genesisBoost(state.totalGenesis))}×`);
+  }
+}
+
+function doKindling() {
+  if (!state.kindlingUnlocked) return;
+  if (hm('km07') && state.kindlingPoints >= KP_HARDCAP) return; // KP sealed
+  const earned = kpForPoints(state.points);
+  if (earned <= 0) return;
+  const prevKP = state.kindlingPoints;
+  state.kindlingPoints = Math.min(state.kindlingPoints + earned, hm('km07') ? KP_HARDCAP : Infinity);
+  const gained = state.kindlingPoints - prevKP;
+
+  let keepGP = 0, spExp = 0;
+  if (hq('qol02')) { keepGP += 10; spExp = 0.1; }
+  if (hqm('qm02')) { keepGP += 10; spExp = 0.15; }
+
+  const prevGP = state.genesisPoints, prevTot = state.totalGenesis, prevLog = state.sealedGPLog;
+
+  state.points = 0;
+  if (keepGP > 0 && prevGP > 0) {
+    state.genesisPoints = Math.min(prevGP, keepGP);
+    state.totalGenesis  = Math.min(prevTot, keepGP);
+  } else {
+    state.genesisPoints = 0; state.totalGenesis = 0;
+  }
+  if (spExp > 0 && prevLog > -Infinity && isFinite(prevLog)) {
+    state.genesisSealed = true; state.sealedGPLog = prevLog * spExp; state.sealedGPLogRate = 1;
+  } else {
+    state.genesisSealed = false; state.sealedGPLog = -Infinity; state.sealedGPLogRate = 0;
+  }
+
+  // QM-04: keep ALL upgrades, KM-05, KM-02 milestones
+  if (hqm('qm04')) {
+    // keep all bought upgrades as-is
+    // keep KM-02 and KM-05 milestones
+    // (bought already preserved, milestones already preserved — just don't wipe them)
+  } else {
+    // QoL-01: keep first 2; QM-02: also 3rd+4th
+    const keepCount = hqm('qm02') ? 4 : (hq('qol01') ? 2 : 0);
+    const savedBought = {};
+    ALL_UPGRADES.slice(0, keepCount).forEach(u => { if (state.bought[u.id]) savedBought[u.id] = true; });
+    state.bought = savedBought;
+  }
+
+  checkAchievements(); checkMilestones();
+  notify(`Kindling! +${gained} KP → ${state.kindlingPoints}${state.kindlingPoints >= KP_HARDCAP ? ' (SEALED)' : ''} total.`);
+}
+
+function convertQP(amount) {
+  const cost = qpCostPer1() * amount;
+  if (!state.qolUnlocked || state.points < cost) return;
+  state.points -= cost;
+  state.qolPoints += amount;
+  state.totalQolPoints += amount;
+  checkMilestones(); checkAchievements();
+}
+
+function buyUpgrade(id) {
+  const upg = ALL_UPGRADES.find(u => u.id === id);
+  if (!upg || state.bought[id]) return;
+  if (hm('km08')) { state.bought[id] = true; checkAchievements(); checkMilestones(); return; }
+  if (state.genesisPoints < upg.cost) return;
+  state.genesisPoints -= upg.cost;
+  state.bought[id] = true;
+  checkAchievements(); checkMilestones();
+}
+
+function buyQolUpgrade(id) {
+  const upg = QOL_UPGRADES.find(u => u.id === id);
+  if (!upg || state.qolBought[id] || state.qolPoints < upg.cost) return;
+  state.qolPoints -= upg.cost;
+  state.qolBought[id] = true;
+  if (id === 'qol04' && state.aquaTheme === undefined) state.aquaTheme = false;
+  checkAchievements(); checkMilestones();
+}
+
+function checkAchievements() {
+  getAllAch(state).forEach(a => {
+    if (!state.unlockedAch[a.id] && a.check(state)) {
+      state.unlockedAch[a.id] = true;
+      notify(`Achievement: ${a.name}!`);
+    }
+  });
+}
+function checkMilestones() {
+  [...KM, ...QM, ...IM].forEach(m => {
+    const store = QM.includes(m) ? state.qolMilestones
+                : IM.includes(m) ? state.infinitMilestones
+                : state.milestones;
+    if (!store[m.id] && m.req(state)) {
+      store[m.id] = true;
+      if (m.id === 'km05') state.qolUnlocked = true;
+      if (m.id === 'km08') ALL_UPGRADES.forEach(u => { state.bought[u.id] = true; });
+      notify(`Milestone: ${m.name}!`);
+      checkAchievements();
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════
+let autosaveTimer = 0;
+let lastTime = performance.now();
+function gameLoop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.5);
+  lastTime = now;
+  if (!state.won) {
+    // Point gain — hardcapped at Number.MAX_VALUE, guarded against NaN/Infinity
+    let gain = getPPS() * dt;
+    if (!isFinite(gain) || isNaN(gain)) gain = 0;
+    const newPts = state.points + gain;
+    if (!isFinite(newPts) || isNaN(newPts) || newPts > PTS_HARDCAP) {
+      // overflow: jump to 1.71e308 so Sealed Points and Infinit can still trigger
+      state.points = 1.71e308;
+    } else if (state.points >= 1e275 && gain < state.points * 1e-10) {
+      // frozen above 1e275 with negligible relative gain — jump to 1.71e308
+      state.points = 1.71e308;
+    } else {
+      state.points = newPts;
+    }
+
+    // IM-01: Auto-generate QoL Points — formula upgrades with IM-05
+    if (him('im01') && state.qolUnlocked) {
+      const pts_ = Math.max(state.points, 1);
+      const qp_ = Math.max(state.qolPoints, 1);
+      const qpRate = him('im05')
+        ? Math.log2(pts_) * Math.sqrt(qp_)           // IM-05 improved formula
+        : 15 * Math.sqrt(pts_) * Math.pow(qp_, 0.25); // base formula
+      if (qpRate > 0 && isFinite(qpRate)) {
+        const gained = qpRate * dt;
+        state.qolPoints += gained;
+        state.totalQolPoints += gained;
+      }
+    }
+
+    // IM-05 multipliers for sealed stat growth
+    const im05rate = him('im05') ? 2 : 1;
+    const im05mult = him('im05') ? 1.5 : 1;
+
+    // Sealed GP (Genesis sealed)
+    if (state.genesisSealed && state.sealedGPLog > -Infinity) {
+      state.sealedGPLogRate += dt * im05rate;
+      const km02Extra = hm('km02') ? 6 : 0;
+      const achMult = state.unlockedAch['sealed'] ? 1.5 : 1;
+      const achMult2 = state.unlockedAch['gp150'] ? 2 : 1;
+      state.sealedGPLog += (state.sealedGPLogRate + km02Extra) * achMult * achMult2 * dt * im05mult;
+      state.sealedGPLog += (sealedBoostFromLog(state.sealedKPLog) - 1) * 0.1 * dt;
+      state.sealedGPLog += (sealedBoostFromLog(state.sealedMatLog) - 1) * 0.1 * dt;
+      state.sealedGPLog += (sealedBoostFromLog(state.sealedPtsLog) - 1) * 0.1 * dt;
+      if (!state.kindlingUnlocked && state.sealedGPLog >= SEALED_LOG_TARGET) {
+        state.kindlingUnlocked = true;
+        notify('Kindling unlocked!');
+      }
+    }
+
+    // Materialisation (capped at MAT_HARDCAP if KM-07)
+    if (state.kindlingPoints > 0) {
+      const matCapped = hm('km07') && state.materialisation >= MAT_HARDCAP;
+      if (!matCapped) {
+        let mr = matRate(state.kindlingPoints, state.materialisation) * getMatMult();
+        if (hm('km07')) {
+          state.materialisation = Math.min(state.materialisation + mr * dt, MAT_HARDCAP);
+        } else {
+          state.materialisation += mr * dt;
+        }
+      }
+    }
+
+    // KM-07: Sealed KP
+    if (hm('km07') && state.kindlingPoints >= KP_HARDCAP) {
+      if (state.sealedKPLog <= -Infinity) { state.sealedKPLog = Math.log10(KP_HARDCAP); state.sealedKPLogRate = 1; }
+      state.sealedKPLogRate += dt * im05rate;
+      state.sealedKPLog += state.sealedKPLogRate * dt * im05mult;
+      state.sealedKPLog += (sealedBoostFromLog(state.sealedGPLog) - 1) * 0.1 * dt;
+      state.sealedKPLog += (sealedBoostFromLog(state.sealedMatLog) - 1) * 0.1 * dt;
+      state.sealedKPLog += (sealedBoostFromLog(state.sealedPtsLog) - 1) * 0.1 * dt;
+    }
+
+    // KM-07: Sealed Mat Power
+    if (hm('km07') && state.materialisation >= MAT_HARDCAP) {
+      if (state.sealedMatLog <= -Infinity) { state.sealedMatLog = Math.log10(MAT_HARDCAP); state.sealedMatLogRate = 1; }
+      state.sealedMatLogRate += dt * im05rate;
+      state.sealedMatLog += state.sealedMatLogRate * dt * im05mult;
+      state.sealedMatLog += (sealedBoostFromLog(state.sealedGPLog) - 1) * 0.1 * dt;
+      state.sealedMatLog += (sealedBoostFromLog(state.sealedKPLog) - 1) * 0.1 * dt;
+      state.sealedMatLog += (sealedBoostFromLog(state.sealedPtsLog) - 1) * 0.1 * dt;
+    }
+
+    // Sealed Points
+    if (state.points >= PTS_SEAL_AT) {
+      if (state.sealedPtsLog <= -Infinity) { state.sealedPtsLog = Math.log10(PTS_SEAL_AT); state.sealedPtsLogRate = 1; }
+      state.sealedPtsLogRate += dt * im05rate;
+      state.sealedPtsLog += state.sealedPtsLogRate * dt * im05mult;
+      state.sealedPtsLog += (sealedBoostFromLog(state.sealedGPLog) - 1) * 0.1 * dt;
+      state.sealedPtsLog += (sealedBoostFromLog(state.sealedKPLog) - 1) * 0.1 * dt;
+      state.sealedPtsLog += (sealedBoostFromLog(state.sealedMatLog) - 1) * 0.1 * dt;
+    }
+
+    // Autosave
+    if (hq('qol04')) {
+      autosaveTimer += dt;
+      if (autosaveTimer >= 30) { autosaveTimer = 0; try { localStorage.setItem('tmt_save', btoa(JSON.stringify(state))); } catch(e){} }
+    }
+
+    checkAchievements(); checkMilestones();
+
+    // Auto-unlock Mass Universe at 25 Infinitizes (one-time)
+    if ((state.infinitPoints||0) >= 25 && !state.nextUniverseUnlocked) {
+      state.nextUniverseUnlocked = true;
+      state.universe = 1;
+      notify('Mass Universe unlocked! You have been transported.');
+    }
+
+    // Sealed Infinitization — starts at 25 Infinitizes, stored as log10(log10(SI))
+    // ^10 per second: LL += 1 per second (log10(log10(n^10)) = 1 + log10(log10(n)))
+    // ^^(1+ε) per second: LL += ε * 10^LL per second
+    const SEALEDINFΕ = 1e-31;
+    if ((state.infinitPoints || 0) >= 25) {
+      if (!isFinite(state.sealedInfLL) || state.sealedInfLL <= -Infinity) {
+        state.sealedInfLL = Math.log10(Math.log10(25)); // ≈ 0.1456
+      }
+      state.sealedInfLL += dt; // from ^10/s
+      const tetDelta = SEALEDINFΕ * Math.pow(10, state.sealedInfLL) * dt; // from ^^(1+ε)/s
+      if (isFinite(tetDelta)) state.sealedInfLL += tetDelta;
+    }
+    // Mass generation (Rank 1+) — never falls below 1e-100
+    state.massLogRate = 0;
+    if (state.rank >= 1) {
+      const mr = getMassRate();
+      state.mass += mr * dt;
+      state.massLogRate = mr;
+    }
+    if (state.mass < 1e-100) state.mass = 1e-100;
+    // Quark Power generation (Rank 2+)
+    if (state.rank >= 2 && state.quarks > 0) {
+      const qpr = getQuarkPowerRate();
+      state.quarkPower += qpr * dt;
+    }
+
+    // Win condition: Mass >= 1e-80
+    if (!state.won && (state.mass||0) >= 1e-80) { state.won = true; document.getElementById('win-screen').classList.add('show'); }
+  }
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+// ═══════════════════════════════════════
+// FORMATTING
+// ═══════════════════════════════════════
+function fmt(n) {
+  if (!isFinite(n)||isNaN(n)) return n<=0?'0.00':'∞';
+  if (n===0) return '0.00';
+  const abs=Math.abs(n), sign=n<0?'-':'';
+  const exp=Math.floor(Math.log10(abs));
+  if (exp>=-2&&exp<6) return sign+abs.toFixed(Math.max(0,2-exp));
+  return `${sign}${(abs/Math.pow(10,exp)).toFixed(2)}e${exp}`;
+}
+function fmtLog(v) {
+  if (!isFinite(v)||v<-300) return '0.00';
+  if (v<6) return fmt(Math.pow(10,v));
+  const e=Math.floor(v);
+  return `${Math.pow(10,v-e).toFixed(2)}e${e}`;
+}
+// Format a log-log stored value (LL = log10(log10(n)))
+function fmtLL(ll) {
+  if (!isFinite(ll) || ll <= -Infinity) return '—';
+  // log10(n) = 10^LL, so n = 10^(10^LL)
+  const logN = Math.pow(10, ll); // log10(n)
+  if (logN < 6) return fmtLog(logN); // small enough to show normally
+  return `e(${fmtLog(logN)})`; // e(e(LL))
+}
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+function render() {
+  const pts=state.points, gp=state.genesisPoints, kp=state.kindlingPoints;
+  const nextN=state.totalGenesis+1, needed=genesisCost(nextN);
+  const pps=getPPS(), boost=genesisBoost(state.totalGenesis), sealed=state.genesisSealed;
+  const cap=genesisCap(), sealAt=genesisSealAt();
+  const mr = kp>0 ? matRate(kp, state.materialisation)*getMatMult() : 0;
+
+  document.getElementById('top-pts').textContent = fmt(pts);
+  document.getElementById('main-pts').textContent = fmt(pts);
+  // (pps display handled per-universe below)
+
+  // Mat display
+  const matEl=document.getElementById('mat-display');
+  matEl.classList.toggle('visible', state.kindlingUnlocked||kp>0);
+  document.getElementById('mat-main').textContent = fmt(state.materialisation);
+  document.getElementById('mat-rate-disp').textContent = fmt(mr);
+
+  // QoL display
+  const qolEl=document.getElementById('qol-display');
+  qolEl.classList.toggle('visible', state.qolUnlocked);
+  document.getElementById('qp-main').textContent = state.qolPoints;
+
+  // Nodes
+  document.getElementById('kindling-node').classList.toggle('visible', state.kindlingUnlocked);
+  document.getElementById('conn-gk').classList.toggle('visible', state.kindlingUnlocked);
+  const utUnlocked = hm('km08');
+  const infinitUnlocked = state.kindlingUnlocked || state.infinitUnlocked || (state.infinitPoints||0) > 0;
+  const utNode = document.getElementById('ut-node');
+  if (utNode) utNode.classList.toggle('visible', utUnlocked);
+  // conn-ki connector shows when either I or U is visible (row 2 has content)
+  const connKI = document.getElementById('conn-ki');
+  if (connKI) connKI.classList.toggle('visible', infinitUnlocked || utUnlocked);
+  const iNode = document.getElementById('infinit-node');
+  if (iNode) iNode.classList.toggle('visible', infinitUnlocked);
+  // Q side-button
+  const qSideBtn = document.getElementById('qol-side-btn');
+  if (qSideBtn) qSideBtn.classList.toggle('visible', state.qolUnlocked);
+  // UV button — visible when pts >= 1e300
+  const uvBtn = document.getElementById('uv-btn');
+  if (uvBtn) uvBtn.classList.toggle('visible', state.points >= 1e300 || state.nextUniverseUnlocked);
+
+  // Universe-based tree/ach/display switching
+  const inGenesis = (state.universe || 0) === 0;
+  const nodeTree = document.getElementById('node-tree');
+  if (nodeTree) nodeTree.style.display = inGenesis ? '' : 'none';
+  // Mass universe tree
+  const massNodeTree = document.getElementById('mass-node-tree');
+  if (massNodeTree) massNodeTree.style.display = inGenesis ? 'none' : 'flex';
+  // Ranks row — only visible with IM-06, always at bottom
+  const ranksRow = document.getElementById('ranks-row');
+  const ranksUnlocked = !inGenesis && ((state.infinitPoints||0) >= 25 || him('im06'));
+  if (ranksRow) ranksRow.style.display = ranksUnlocked ? 'flex' : 'none';
+  // Quarks row — visible with Rank 1
+  const quarksRow = document.getElementById('quarks-row');
+  if (quarksRow) quarksRow.style.display = (!inGenesis && state.rank >= 1) ? 'flex' : 'none';
+  const connQR = document.getElementById('conn-quarks-ranks');
+  if (connQR) connQR.style.display = (!inGenesis && state.rank >= 1 && him('im06')) ? 'block' : 'none';
+  // Remove old u1Tree placeholder if it exists
+  const u1Tree = document.getElementById('u1-tree');
+  if (u1Tree) u1Tree.style.display = 'none';
+
+  // In Mass universe: hide progress bars, mat/qol displays, nodes except G+U
+  if (!inGenesis) {
+    document.getElementById('progress-wrap').style.display = 'none';
+    document.getElementById('sealed-progress-wrap').classList.remove('visible');
+    const sptWrap2 = document.getElementById('sealed-pts-wrap');
+    if (sptWrap2) sptWrap2.style.display = 'none';
+    document.getElementById('mat-display').classList.remove('visible');
+    document.getElementById('qol-display').classList.remove('visible');
+    const spdEl2 = document.getElementById('sealed-pts-display');
+    if (spdEl2) spdEl2.classList.remove('visible');
+    const smdEl2 = document.getElementById('sealed-mat-display');
+    if (smdEl2) smdEl2.classList.remove('visible');
+    // Hide all layer nodes except G and U in mass universe
+    ['kindling-node','conn-gk','conn-ki','infinit-node'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('visible');
+    });
+  }
+
+  // Main stat display — "points" in Genesis, "Mass" in U1
+  if (inGenesis) {
+    const capped = state.points >= 1.71e308;
+    document.getElementById('main-pts').textContent = fmt(pts);
+    document.getElementById('top-pts').textContent = fmt(pts);
+    document.getElementById('pps').textContent = capped ? '(Infinitially Capped)' : `+${fmt(pps)} / sec`;
+    const gl = document.getElementById('goal-text');
+    if (gl) gl.innerHTML = `Reach <span class="hl">1e500</span> points to beat the game!<br>You have <span class="hl" id="top-pts">${fmt(pts)}</span> points`;
+    const ptsLbl = document.getElementById('pts-label');
+    if (ptsLbl) ptsLbl.innerHTML = `You have <span class="big" id="main-pts">${fmt(pts)}</span> points`;
+  } else {
+    const mass = state.mass || 1e-100;
+    const massRate = getMassRate();
+    document.getElementById('main-pts').textContent = fmt(mass);
+    document.getElementById('top-pts').textContent = fmt(mass);
+    document.getElementById('pps').textContent = state.rank >= 1 ? `+${fmt(massRate)} Mass / sec` : `0.00 Mass / sec`;
+    const topLabel = document.getElementById('goal-text');
+    if (topLabel) topLabel.innerHTML = `<span class="hl">Mass Universe</span><br>You have <span class="hl" id="top-pts">${fmt(mass)}</span> Mass`;
+    const ptsLbl = document.getElementById('pts-label');
+    if (ptsLbl) ptsLbl.innerHTML = `You have <span class="big" id="main-pts">${fmt(mass)}</span> Mass`;
+  }
+
+  // Sealed Inf sub-display on main screen
+  const sinfMainEl = document.getElementById('sealed-inf-display');
+  if (sinfMainEl) {
+    const sinfOn = (state.infinitPoints||0) >= 25 && isFinite(state.sealedInfLL) && state.sealedInfLL > -Infinity;
+    sinfMainEl.classList.toggle('visible', sinfOn);
+    if (sinfOn) document.getElementById('sealed-inf-main').textContent = fmtLL(state.sealedInfLL);
+  }
+
+  if (state.activePanel === 'uv') renderUV();
+  if (state.activePanel === 'ach') {
+    if (!inGenesis) {
+      // Replace ach grid with placeholder for other universes
+      const grid = document.getElementById('ach-grid');
+      if (grid) grid.innerHTML = '<div style="text-align:center;color:#444;font-size:12px;padding:20px;">Achievements have not been created for this Universe yet.</div>';
+    } else {
+      renderAchievements();
+    }
+  }
+
+  // Sealed Points sub-display
+  const km07 = hm('km07');
+  const spdEl = document.getElementById('sealed-pts-display');
+  if (spdEl) {
+    const sptActive = isFinite(state.sealedPtsLog) && state.sealedPtsLog > -Infinity;
+    spdEl.classList.toggle('visible', sptActive);
+    if (sptActive) {
+      document.getElementById('sealed-pts-val').textContent = fmtLog(state.sealedPtsLog);
+      document.getElementById('sealed-pts-rate').textContent = state.sealedPtsLogRate.toFixed(1);
+    }
+  }
+  // Sealed Mat sub-display (near mat display on main screen)
+  const smdEl = document.getElementById('sealed-mat-display');
+  if (smdEl) {
+    const smatActive = km07 && isFinite(state.sealedMatLog) && state.sealedMatLog > -Infinity;
+    smdEl.classList.toggle('visible', smatActive);
+    if (smatActive) document.getElementById('sealed-mat-val').textContent = fmtLog(state.sealedMatLog);
+  }
+  // Sealed Pts progress bar
+  const sptWrap = document.getElementById('sealed-pts-wrap');
+  if (sptWrap) {
+    const sptActive = isFinite(state.sealedPtsLog) && state.sealedPtsLog > -Infinity;
+    sptWrap.style.display = sptActive ? 'block' : 'none';
+    if (sptActive) {
+      document.getElementById('sealed-pts-bar').style.width = (Math.min(state.sealedPtsLog / WIN_GOAL_LOG, 1) * 100) + '%';
+      document.getElementById('sealed-pts-label').textContent = `Sealed Pts: ${fmtLog(state.sealedPtsLog)} / e${WIN_GOAL_LOG}`;
+    }
+  }
+
+  // Progress bars
+  document.getElementById('progress-wrap').style.display = sealed ? 'none' : 'block';
+  if (!sealed) {
+    document.getElementById('progress-bar').style.width = (Math.min(pts/needed,1)*100)+'%';
+    document.getElementById('progress-label').textContent = `Genesis ${nextN} — need ${fmt(needed)} pts`;
+  }
+  document.getElementById('sealed-progress-wrap').classList.toggle('visible', sealed);
+  if (sealed) {
+    const sl=state.sealedGPLog, start=Math.log10(Math.max(state.bestGP,1));
+    document.getElementById('sealed-progress-bar').style.width = (Math.min((sl-start)/(SEALED_LOG_TARGET-start),1)*100)+'%';
+    document.getElementById('sealed-progress-label').textContent = `Sealed GP: ${fmtLog(sl)} / e${SEALED_LOG_TARGET}`;
+  }
+
+  // ── Genesis panel ──
+  document.getElementById('gp-count').textContent = gp;
+  document.getElementById('stat-pts').textContent = fmt(pts);
+  document.getElementById('stat-best').textContent = state.bestGP;
+  document.getElementById('stat-total').textContent = state.totalGenesis;
+  document.getElementById('stat-boost').textContent = fmt(boost)+'×';
+  document.getElementById('stat-base').textContent = genesisBase();
+  document.getElementById('stat-pps-cap').textContent = ppsCap();
+  const allSB = getAllSealedBoost();
+  document.getElementById('stat-sealed-boost').textContent = allSB > 1 ? `×${fmt(allSB)} (all sealed)` : '—';
+
+  // Sealed GP in panel
+  const sealedSec=document.getElementById('sealed-gp-section');
+  sealedSec.classList.toggle('visible', sealed);
+  if (sealed) {
+    const sl=state.sealedGPLog, start=Math.log10(Math.max(state.bestGP,1));
+    document.getElementById('sealed-rate-disp').textContent = (state.sealedGPLogRate+(hm('km02')?6:0)).toFixed(1);
+    document.getElementById('sealed-gp-value').textContent = fmtLog(sl);
+    document.getElementById('sealed-gp-bar').style.width = (Math.min((sl-start)/(SEALED_LOG_TARGET-start),1)*100)+'%';
+    document.getElementById('sealed-gp-sub').textContent =
+      state.kindlingUnlocked ? '✓ Kindling unlocked!' : `Need e${SEALED_LOG_TARGET} to unlock Kindling`;
+  }
+
+  const hardBlocked = state.totalGenesis >= cap;
+  const toEarn = hardBlocked ? 0 : genesisGPToEarn();
+  const canGen = !hardBlocked && pts >= genesisCost(state.totalGenesis+1);
+  const genBtn = document.getElementById('genesis-reset-btn');
+  genBtn.disabled = !canGen;
+  document.getElementById('genesis-btn-title').textContent =
+    hardBlocked ? `⛔ Genesis Capped (${cap}/${cap})` :
+    canGen ? `Reset for +${toEarn} Genesis Power` : `Need ${fmt(needed)} pts`;
+  document.getElementById('genesis-btn-sub').textContent =
+    hardBlocked ? 'No more resets.' :
+    sealed ? `Sealed — resets continue to ${cap}` :
+    `Genesis ${nextN+1} needs ${fmt(genesisCost(nextN+1))} pts`;
+
+  renderUpgrades();
+
+  // ── Kindling panel ──
+  const kpCapped = hm('km07') && kp >= KP_HARDCAP;
+  document.getElementById('kp-count').textContent = kpCapped ? `${KP_HARDCAP} (sealed)` : kp;
+  document.getElementById('mat-panel-val').textContent = hm('km07') && state.materialisation >= MAT_HARDCAP ? `${fmt(MAT_HARDCAP)} (capped)` : fmt(state.materialisation);
+  document.getElementById('mat-panel-rate').textContent = `+${fmt(mr)} / sec`;
+  // Sealed KP section
+  const sealedKPSec = document.getElementById('sealed-kp-section');
+  if (sealedKPSec) {
+    const skpActive = kpCapped && isFinite(state.sealedKPLog) && state.sealedKPLog > -Infinity;
+    sealedKPSec.classList.toggle('visible', skpActive);
+    if (skpActive) {
+      document.getElementById('sealed-kp-value').textContent = fmtLog(state.sealedKPLog);
+      document.getElementById('sealed-kp-bar').style.width = (Math.min(state.sealedKPLog / 500, 1) * 100) + '%';
+      document.getElementById('sealed-kp-sub').textContent = `Rate: +${state.sealedKPLogRate.toFixed(1)} log/s`;
+    }
+  }
+  // Sealed Mat section
+  const sealedMatSec = document.getElementById('sealed-mat-section');
+  if (sealedMatSec) {
+    const smatActive = hm('km07') && isFinite(state.sealedMatLog) && state.sealedMatLog > -Infinity;
+    sealedMatSec.classList.toggle('visible', smatActive);
+    if (smatActive) {
+      document.getElementById('sealed-mat-panel-value').textContent = fmtLog(state.sealedMatLog);
+      document.getElementById('sealed-mat-bar').style.width = (Math.min(state.sealedMatLog / 500, 1) * 100) + '%';
+      document.getElementById('sealed-mat-sub').textContent = `Rate: +${state.sealedMatLogRate.toFixed(1)} log/s`;
+    }
+  }
+  const earned=kpForPoints(pts);
+  const nextThresh=kindlingThreshold(kp+earned+1);
+  const canKindle=state.kindlingUnlocked&&earned>0&&!kpCapped;
+  document.getElementById('kindling-reset-btn').disabled = !canKindle;
+  document.getElementById('kindling-btn-title').textContent = kpCapped ? `KP sealed at ${KP_HARDCAP}` : canKindle ? `Gain +${earned} KP → ${kp+earned} total` : `Need ${fmt(kindlingThreshold(1))} pts`;
+  document.getElementById('kindling-btn-sub').textContent = kpCapped ? 'Gaining Kindling Power exponentially.' : `Fully resets Genesis — next threshold: ${fmt(nextThresh)} pts`;
+  document.getElementById('kstat-pts').textContent = fmt(pts);
+  document.getElementById('kstat-next').textContent = kpCapped ? '—' : fmt(nextThresh);
+  renderMilestones();
+
+  // ── Infinitialising panel ──
+  const infActive = state.infinitUnlocked || pts >= INFINIT_REQ * 0.01;
+  if (infActive) renderInfinit();
+
+  // ── QoL panel ──
+  if (state.qolUnlocked) {
+    document.getElementById('qp-current').textContent = state.qolPoints;
+    document.getElementById('qp-total').textContent = state.totalQolPoints;
+    const c1 = qpCostPer1();
+    document.getElementById('qol-btn1-title').textContent = `Convert ${c1} pts → 1 QP`;
+    document.getElementById('qol-btn1-pts').textContent = fmt(pts);
+    document.getElementById('qol-convert-1').disabled = pts < c1;
+    // Buy 5 button
+    const btn5=document.getElementById('qol-convert-5');
+    btn5.style.display = hqm('qm01') ? 'block' : 'none';
+    btn5.disabled = pts < 2500;
+    // Buy 15 button
+    const btn15=document.getElementById('qol-convert-15');
+    btn15.style.display = hqm('qm03') ? 'block' : 'none';
+    btn15.disabled = pts < 7500;
+    renderQolUpgrades();
+    renderQolMilestones();
+  }
+
+  if (utUnlocked && state.activePanel === 'ut') renderUTUpgrades();
+  if (state.activePanel === 'infinit') renderIM();
+  if (state.activePanel === 'ranks') renderRanks();
+  if (state.activePanel === 'quarks') renderQuarks();
+}
+
+function renderUpgrades() {
+  const grid=document.getElementById('upgrades-grid');
+  grid.innerHTML='';
+  const all = hm('km02') ? ALL_UPGRADES : UPGRADES;
+  const free = hm('km08');
+  all.forEach(upg => {
+    const bought=!!state.bought[upg.id], canAfford=free||state.genesisPoints>=upg.cost;
+    const btn=document.createElement('button');
+    btn.className='upg'+(bought?' bought':'');
+    btn.disabled=bought||!canAfford;
+    const costLabel = bought ? '✓ Bought' : free ? '✦ FREE (KM-08)' : `Cost: ${upg.cost} GP`;
+    btn.innerHTML=`<span class="ut">${upg.name}</span><span class="ud">${upg.desc}</span><span class="uc">${costLabel}</span>`;
+    if (!bought) btn.onclick=()=>buyUpgrade(upg.id);
+    grid.appendChild(btn);
+  });
+}
+
+function renderUTUpgrades() {
+  const list = document.getElementById('ut-upgrades-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const pts = state.points;
+  document.getElementById('ut-pts').textContent = fmt(pts);
+  UT_UPGRADES.forEach(u => {
+    const bought = !!state.utBought[u.id];
+    const canAfford = pts >= u.cost;
+    const div = document.createElement('div');
+    div.className = 'ut-upg' + (bought ? ' bought' : '');
+    div.innerHTML = `<span class="utt">${bought ? '✓ ' : ''}${u.name}</span><span class="utd">${u.desc}</span><span class="utc">${bought ? 'Purchased' : canAfford ? `Cost: ${fmt(u.cost)} pts — click to buy` : `Need ${fmt(u.cost)} pts`}</span>`;
+    if (!bought && canAfford) div.onclick = () => { buyUTUpgrade(u.id); renderUTUpgrades(); };
+    else if (!bought) div.style.pointerEvents = 'none';
+    list.appendChild(div);
+  });
+}
+
+function renderInfinit() {
+  const pts = state.points;
+  const sptLog = state.sealedPtsLog;
+  const sptActive = isFinite(sptLog) && sptLog > -Infinity;
+  const el = id => document.getElementById(id);
+  const infCapped = (state.infinitPoints || 0) >= 25;
+  const sinfActive = infCapped && isFinite(state.sealedInfLL) && state.sealedInfLL > -Infinity;
+
+  if (el('inf-pts')) el('inf-pts').textContent = pts >= PTS_HARDCAP * 0.9 ? `${fmt(pts)} (near cap)` : fmt(pts);
+  if (el('inf-sealed-pts-val')) el('inf-sealed-pts-val').textContent = sptActive ? fmtLog(sptLog) : '—';
+  if (el('inf-sealed-pts-bar')) el('inf-sealed-pts-bar').style.width = sptActive ? (Math.min(sptLog / WIN_GOAL_LOG, 1) * 100) + '%' : '0%';
+  if (el('inf-sealed-pts-sub')) el('inf-sealed-pts-sub').textContent = sptActive ? `Rate: +${state.sealedPtsLogRate.toFixed(1)} log/s | Need e${WIN_GOAL_LOG} to win` : 'Reach 1.7e308 pts to start';
+
+  // Sealed Infinitization
+  const sinfSec = el('sealed-inf-section');
+  if (sinfSec) sinfSec.style.display = infCapped ? 'block' : 'none';
+  if (sinfActive) {
+    if (el('sealed-inf-val')) el('sealed-inf-val').textContent = fmtLL(state.sealedInfLL);
+    if (el('sealed-inf-sub')) el('sealed-inf-sub').textContent = `LL = ${state.sealedInfLL.toFixed(4)}`;
+  }
+
+  const canInfinit = !infCapped && pts >= INFINIT_REQ;
+  if (el('infinit-reset-btn')) el('infinit-reset-btn').disabled = !canInfinit;
+  if (el('infinit-btn-title')) el('infinit-btn-title').textContent =
+    infCapped ? `⛔ Infinitize Sealed (25/25)` :
+    canInfinit ? 'Infinitialise!' : `Need ${fmt(INFINIT_REQ)} pts`;
+}
+
+function switchUniverse(idx) {
+  state.universe = idx;
+  renderUV();
+  render();
+}
+
+function renderUV() {
+  const el = id => document.getElementById(id);
+  const names = ['Genesis Universe', 'Mass Universe'];
+  if (el('uv-current-name')) el('uv-current-name').textContent = names[state.universe] || `Universe ${state.universe}`;
+
+  // Hint text
+  const hint = el('uv-next-hint');
+  if (hint) hint.style.display = state.nextUniverseUnlocked ? 'none' : 'block';
+
+  // Universe list
+  const list = el('uv-universes-list');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const available = state.nextUniverseUnlocked ? 2 : 1;
+  for (let i = 0; i < available; i++) {
+    const div = document.createElement('div');
+    const active = state.universe === i;
+    div.style.cssText = `padding:12px;border-radius:8px;border:1px solid ${active?'#aa66ff':'#3a1a6a'};background:${active?'#1a0840':'#0e0520'};margin-bottom:8px;cursor:${active?'default':'pointer'};font-family:'Share Tech Mono',monospace;font-size:12px;`;
+    div.innerHTML = `<div style="font-family:'Orbitron',monospace;font-size:12px;color:${active?'#aa66ff':'#7a4aaa'};margin-bottom:3px;">${active?'▶ ':''}${names[i]}</div><div style="color:${active?'#8855cc':'#4a2a7a'};font-size:11px;">${i===0?'Points | Genesis Tree':'Mass | New Tree (coming soon)'}</div><div style="font-size:10px;color:${active?'#6633aa':'#3a1a5a'};margin-top:3px;">${active?'Currently here':'Click to travel'}</div>`;
+    if (!active) div.onclick = () => switchUniverse(i);
+    list.appendChild(div);
+  }
+}
+
+function doInfinit() {
+  if (state.points < INFINIT_REQ) return;
+  if ((state.infinitPoints || 0) >= 25) return; // hard cap
+  state.infinitPoints = (state.infinitPoints || 0) + 1;
+  state.infinitUnlocked = true;
+  if (!state.nextUniverseUnlocked) state.nextUniverseUnlocked = true;
+
+  // IM-06: keep sealed stats, KP, GP, and 1e100 + sqrt(pts) points
+  const keepIM06 = him('im06');
+  const prevSealedGP  = state.sealedGPLog;
+  const prevSealedKP  = state.sealedKPLog;
+  const prevSealedMat = state.sealedMatLog;
+  const prevSealedPts = state.sealedPtsLog;
+  const prevGP        = state.genesisPoints;
+  const prevKP        = state.kindlingPoints;
+  const prevPts       = state.points;
+
+  // IM-04: keep all of Kindling
+  const keepKindling = him('im04');
+
+  // IM-03: keep Genesis milestones KM-01 to KM-05 (and Genesis upgrades)
+  const keepGenesisKM = him('im03');
+
+  // IM-02: keep first half of Genesis upgrades (4 out of 8 base)
+  const keepHalfUpgrades = him('im02');
+
+  // IM-01: keep QoL layer
+  const keepQoL = him('im01');
+
+  // IM-05: keep all achievements
+  const keepAch = him('im05');
+
+  // Preserve KM milestones — they persist across Infinitize
+  const savedMilestones = Object.assign({}, state.milestones);
+
+  // --- Reset everything ---
+  state.points = 0;
+  state.genesisPoints = 0; state.bestGP = 0; state.totalGenesis = 0;
+  state.genesisSealed = false; state.sealedGPLog = -Infinity; state.sealedGPLogRate = 0;
+  state.kindlingUnlocked = false; state.kindlingPoints = 0; state.materialisation = 0;
+  state.sealedKPLog = -Infinity; state.sealedKPLogRate = 0;
+  state.sealedMatLog = -Infinity; state.sealedMatLogRate = 0;
+  state.sealedPtsLog = -Infinity; state.sealedPtsLogRate = 0;
+  state.bought = {};
+
+  // Restore KM milestones
+  state.milestones = savedMilestones;
+
+  // --- Apply IM keeps ---
+
+  // QoL always persists across Infinitize
+
+  // IM-02: keep first 4 Genesis upgrades (first half of 8 base)
+  if (keepHalfUpgrades) {
+    UPGRADES.slice(0, 4).forEach(u => { state.bought[u.id] = true; });
+  }
+
+  // IM-03: keep ALL Genesis upgrades and set Sealed Power to 1e1000 (log=1000)
+  if (keepGenesisKM) {
+    ALL_UPGRADES.forEach(u => { state.bought[u.id] = true; });
+    ['km01','km02','km03','km04','km05'].forEach(id => { state.milestones[id] = true; });
+    if (state.milestones['km05']) state.qolUnlocked = true;
+    // Set Sealed Power to 1e1000
+    state.genesisSealed   = true;
+    state.sealedGPLog     = 1000;
+    state.sealedGPLogRate = 1;
+  }
+
+  // IM-04: keep all of Kindling
+  if (keepKindling) {
+    state.kindlingUnlocked = true;
+    state.kindlingPoints = prevKP;
+    state.materialisation = MAT_HARDCAP;
+    state.sealedKPLog = prevSealedKP; state.sealedKPLogRate = 1;
+    state.sealedMatLog = prevSealedMat; state.sealedMatLogRate = 1;
+  }
+
+  // IM-05: keep all achievements
+  if (!keepAch) {
+    state.unlockedAch = {};
+  }
+
+  // IM-06: restore sealed stats, GP, KP, and 1e100 + sqrt(pts) points
+  if (keepIM06) {
+    state.sealedGPLog = prevSealedGP; state.sealedGPLogRate = 1;
+    state.sealedKPLog = prevSealedKP; state.sealedKPLogRate = 1;
+    state.sealedMatLog = prevSealedMat; state.sealedMatLogRate = 1;
+    state.sealedPtsLog = prevSealedPts; state.sealedPtsLogRate = 1;
+    state.genesisPoints = prevGP; state.bestGP = prevGP;
+    state.kindlingPoints = prevKP;
+    const keptPts = 1e100 + Math.sqrt(Math.max(prevPts, 0));
+    state.points = isFinite(keptPts) ? keptPts : 1e100;
+    if (isFinite(prevSealedGP) && prevSealedGP > 0) {
+      state.genesisSealed = true;
+    }
+  }
+
+  checkAchievements(); checkMilestones();
+  notify(`Infinitialised! (×${state.infinitPoints})`);
+}
+
+function renderMilestones() {
+  const grid=document.getElementById('milestones-grid');
+  if(!grid) return;
+  grid.innerHTML='';
+  KM.forEach(m => {
+    const unlocked=!!state.milestones[m.id];
+    const div=document.createElement('div');
+    div.className='ms-item'+(unlocked?' unlocked':'');
+    div.innerHTML=`<div class="ms-name">${unlocked?'✦ ':'◇ '}${m.name}</div><div class="ms-desc">${m.desc}</div><div class="ms-req">Req: ${m.reqText}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function renderIM() {
+  const list = document.getElementById('im-list');
+  if (!list) return;
+  list.innerHTML = '';
+  IM.forEach(m => {
+    const unlocked = him(m.id);
+    const corrupt  = m.corrupt && !him('im04');
+    const div = document.createElement('div');
+    div.className = 'im-item' + (corrupt ? ' corrupt' : '') + (unlocked ? ' unlocked' : '');
+    const displayName = (corrupt && !unlocked) ? m.corruptName : m.name;
+    const displayDesc = corrupt
+      ? (unlocked ? m.cleanDesc : m.corruptDesc)
+      : m.desc;
+    div.innerHTML = `<div class="im-name">${unlocked ? '✦ ' : '◇ '}${displayName}</div><div class="im-desc">${displayDesc}</div><div class="im-req">Req: ${m.reqText}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function renderQolUpgrades() {
+  const list=document.getElementById('qol-upgrades-list');
+  list.innerHTML='';
+  QOL_UPGRADES.forEach(u => {
+    const bought=hq(u.id), canAfford=state.qolPoints>=u.cost;
+    const div=document.createElement('div');
+    div.className='qol-upg'+(bought?' bought':'');
+    div.innerHTML=`<span class="qt">${bought?'✓ ':''}${u.name} (${u.cost} QP)</span><span class="qd">${u.desc}</span><span class="qc">${bought?'Purchased':(canAfford?'Click to buy':'Need more QP')}</span>`;
+    if (!bought) div.onclick=()=>buyQolUpgrade(u.id);
+    div.style.cursor=bought?'default':'pointer';
+    list.appendChild(div);
+  });
+}
+
+function renderQolMilestones() {
+  const list=document.getElementById('qol-milestones-list');
+  const title=document.getElementById('qm-title');
+  if (!hm('km06')) { list.innerHTML=''; title.style.display='none'; return; }
+  title.style.display='block';
+  list.innerHTML='';
+  QM.forEach(m => {
+    const unlocked=!!state.qolMilestones[m.id];
+    const div=document.createElement('div');
+    div.className='qms-item'+(unlocked?' unlocked':'');
+    div.innerHTML=`<div class="qms-name">${unlocked?'✦ ':'◇ '}${m.name}</div><div class="qms-desc">${m.desc}</div><div class="qms-req">Req: ${m.reqText}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function renderAchievements() {
+  const grid=document.getElementById('ach-grid');
+  grid.innerHTML='';
+  const all=getAllAch(state);
+  const km05locked = !state.milestones['km05'];
+  const km07locked = !state.milestones['km07'];
+  const qol04locked = !state.qolBought['qol04'];
+  all.forEach(a => {
+    const inKm05 = ACH_KM05.includes(a);
+    const inKm07 = ACH_KM07.includes(a);
+    const inQol04 = ACH_QOL04.includes(a);
+    if (inKm05 && km05locked) return;
+    if (inKm07 && km07locked) return;
+    if (inQol04 && qol04locked) return;
+    const unlocked=!!state.unlockedAch[a.id];
+    const div=document.createElement('div');
+    div.className='ach-item'+(unlocked?' unlocked':'');
+    // Always show name, desc, bonus — just styled differently when locked
+    div.innerHTML=`<div class="an">${unlocked?'★ ':'☆ '}${a.name}</div><div class="ad">${a.desc}</div><div class="ab">Bonus: ${a.bonus}</div>`;
+    grid.appendChild(div);
+  });
+  if (km05locked) {
+    const d=document.createElement('div');
+    d.className='ach-locked-notice';
+    d.textContent='⟨ 8 more unlock with KM-05 ⟩';
+    grid.appendChild(d);
+  }
+  if (km07locked) {
+    const d=document.createElement('div');
+    d.className='ach-locked-notice';
+    d.textContent='⟨ 8 more unlock with KM-07 ⟩';
+    grid.appendChild(d);
+  }
+  if (qol04locked) {
+    const d=document.createElement('div');
+    d.className='ach-locked-notice';
+    d.textContent='⟨ 8 more unlock with QoL-04 ⟩';
+    grid.appendChild(d);
+  }
+}
+
+// ═══════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════
+function openPanel(which) {
+  document.querySelectorAll('.side-panel').forEach(p=>p.classList.remove('open'));
+  if (state.activePanel===which) { state.activePanel=null; return; }
+  state.activePanel=which;
+  const el=document.getElementById(which+'-panel');
+  if (el) el.classList.add('open');
+  if (which==='ach') renderAchievements();
+}
+function closePanel() {
+  document.querySelectorAll('.side-panel').forEach(p=>p.classList.remove('open'));
+  state.activePanel=null;
+}
+let notifTimer;
+function notify(msg) {
+  const el=document.getElementById('notif');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>el.classList.remove('show'),3000);
+}
+let settingsOpen=false;
+function toggleSettings(e) {
+  if(e) e.stopPropagation();
+  settingsOpen=!settingsOpen;
+  document.getElementById('settings-dropdown').classList.toggle('open',settingsOpen);
+  document.getElementById('settings-nav-icon').classList.toggle('open',settingsOpen);
+}
+document.addEventListener('click',e=>{
+  if(settingsOpen&&!e.target.closest('#settings-dropdown')&&!e.target.closest('#settings-nav-icon')) {
+    settingsOpen=false;
+    document.getElementById('settings-dropdown').classList.remove('open');
+    document.getElementById('settings-nav-icon').classList.remove('open');
+  }
+});
+function testGenesisStart() {
+  if (!confirm('Erase save and jump to Genesis Start?')) return;
+  state = freshState();
+  state.genesisPoints = 1;
+  state.points = 5e-40;
+  try { localStorage.removeItem('tmt_save'); } catch(e) {}
+  document.body.classList.remove('aqua-theme');
+  closePanel(); settingsOpen = false;
+  document.getElementById('settings-dropdown').classList.remove('open');
+  document.getElementById('settings-nav-icon').classList.remove('open');
+  render();
+  notify('Jumped to Genesis Start.');
+}
+
+function testGenesisEnd() {
+  if (!confirm('Erase save and jump to Genesis End?')) return;
+  state = freshState();
+  // All milestones unlocked
+  KM.forEach(m => { state.milestones[m.id] = true; });
+  state.qolUnlocked = true;
+  // All Genesis upgrades bought
+  ALL_UPGRADES.forEach(u => { state.bought[u.id] = true; });
+  // Genesis at hard cap
+  state.genesisPoints = 150;
+  state.bestGP = 150;
+  state.totalGenesis = 150;
+  state.genesisSealed = true;
+  state.sealedGPLog = 100;
+  state.sealedGPLogRate = 100;
+  // Kindling at hard cap
+  state.kindlingUnlocked = true;
+  state.kindlingPoints = 1000;
+  state.sealedKPLog = 100;
+  state.sealedKPLogRate = 100;
+  // Materialisation at hard cap + sealed
+  state.materialisation = MAT_HARDCAP;
+  state.sealedMatLog = 100;
+  state.sealedMatLogRate = 100;
+  // Sealed Points left alone (stay at 1)
+  // state.sealedPtsLog / sealedPtsLogRate intentionally not set
+  // Points
+  state.points = 1e200;
+  // UT upgrades NOT bought (as specified)
+  state.utBought = {};
+  // QoL fully unlocked
+  QOL_UPGRADES.forEach(u => { state.qolBought[u.id] = true; });
+  QM.forEach(m => { state.qolMilestones[m.id] = true; });
+  state.qolPoints = 100;
+  state.totalQolPoints = 100;
+  // All achievements
+  getAllAch(state).forEach(a => { state.unlockedAch[a.id] = true; });
+  // Infinit NOT unlocked — that's for the player to do
+  state.infinitUnlocked = false;
+  state.infinitPoints = 0;
+  state.nextUniverseUnlocked = false;
+  try { localStorage.removeItem('tmt_save'); } catch(e) {}
+  document.body.classList.remove('aqua-theme');
+  closePanel(); settingsOpen = false;
+  document.getElementById('settings-dropdown').classList.remove('open');
+  document.getElementById('settings-nav-icon').classList.remove('open');
+  render();
+  notify('Jumped to Genesis End.');
+}
+
+function renderRanks() {
+  const el = id => document.getElementById(id);
+  if (el('rank-val')) el('rank-val').textContent = state.rank;
+  if (el('rank-mass')) el('rank-mass').textContent = fmt(state.mass);
+  if (el('rank-mass-rate')) el('rank-mass-rate').textContent = fmt(getMassRate());
+  const list = el('ranks-list');
+  if (!list) return;
+  list.innerHTML = '';
+  for (let r = 1; r <= 2; r++) {
+    const owned = (state.rank||0) >= r;
+    const canBuy = !owned && (state.rank||0) === r - 1 && (state.mass||0) >= RANK_COSTS[r];
+    const div = document.createElement('div');
+    div.style.cssText = `padding:12px;border-radius:8px;border:1px solid ${owned?'#2a6a2a':canBuy?'#3a5a2a':'#1a3a1a'};background:${owned?'#010e03':'#000a02'};margin-bottom:8px;font-family:'Share Tech Mono',monospace;font-size:12px;cursor:${canBuy?'pointer':'default'};`;
+    div.innerHTML = `<div style="color:${owned?'#00cc55':'#3a7a3a'};font-family:'Orbitron',monospace;font-size:12px;margin-bottom:3px;">${owned?'✓ ':''} Rank ${r}</div><div style="color:${owned?'#5aaa5a':'#2a5a2a'};margin-bottom:4px;">${RANK_DESCS[r]}</div><div style="font-size:10px;color:${owned?'#3a7a3a':'#1a4a1a'};">${owned?'Owned':`Cost: ${fmt(RANK_COSTS[r])} Mass`}</div>`;
+    if (canBuy) div.onclick = () => { buyRank(); renderRanks(); renderQuarks(); };
+    list.appendChild(div);
+  }
+  if (el('rank-sub')) el('rank-sub').textContent = state.rank >= 2 ? 'Max Rank reached.' : `Next: Rank ${state.rank+1} — ${fmt(RANK_COSTS[state.rank+1])} Mass`;
+}
+
+function renderQuarks() {
+  const el = id => document.getElementById(id);
+  const massMult = 2.45;
+  const mult = state.quarks > 0 ? Math.pow(massMult, state.quarks).toFixed(2) : '1';
+  if (el('quarks-val')) el('quarks-val').textContent = state.quarks;
+  if (el('quarks-mult')) el('quarks-mult').textContent = mult;
+  const nextCostMult = (state.quarkCostMult || 1.6) + 0.0625;
+  const qpSec = el('quark-power-section');
+  if (qpSec) qpSec.style.display = state.rank >= 2 ? 'block' : 'none';
+  if (el('quark-power-val')) el('quark-power-val').textContent = fmt(state.quarkPower);
+  const qpr = getQuarkPowerRate();
+  if (el('quark-power-rate')) el('quark-power-rate').textContent = `+${fmt(qpr)}/s`;
+  const canBuy = (state.rank||0) >= 1 && (state.mass||0) >= (state.quarkCost||1e-100);
+  if (el('quark-buy-btn')) el('quark-buy-btn').disabled = !canBuy;
+  if (el('quark-buy-title')) el('quark-buy-title').textContent = canBuy ? `Buy Quark (own: ${state.quarks})` : `Need ${fmt(state.quarkCost)} Mass`;
+  if (el('quark-buy-sub')) el('quark-buy-sub').textContent = `Resets Mass | Next cost ×${nextCostMult.toFixed(4)} after this`;
+}
+
+function testMassStart() {
+  if (!confirm('Switch to Start of Mass Universe? Erases save.')) return;
+  state = freshState();
+  state.universe = 1;
+  state.nextUniverseUnlocked = true;
+  state.infinitPoints = 25;
+  state.infinitUnlocked = true;
+  state.mass = 1e-100;
+  // All IMs
+  IM.forEach(m => { state.infinitMilestones[m.id] = true; });
+  // All KMs
+  KM.forEach(m => { state.milestones[m.id] = true; });
+  state.qolUnlocked = true;
+  // All Genesis upgrades
+  ALL_UPGRADES.forEach(u => { state.bought[u.id] = true; });
+  // All UT upgrades
+  UT_UPGRADES.forEach(u => { state.utBought[u.id] = true; });
+  // Kindling at 1000
+  state.kindlingPoints = 1000;
+  state.kindlingUnlocked = true;
+  state.materialisation = MAT_HARDCAP;
+  // Genesis at 150
+  state.genesisPoints = 150;
+  state.bestGP = 150;
+  state.totalGenesis = 150;
+  state.genesisSealed = true;
+  // All sealeds at e1000 (log = 1000)
+  state.sealedGPLog  = 1000; state.sealedGPLogRate  = 100;
+  state.sealedKPLog  = 1000; state.sealedKPLogRate  = 100;
+  state.sealedMatLog = 1000; state.sealedMatLogRate = 100;
+  state.sealedPtsLog = 1000; state.sealedPtsLogRate = 100;
+  state.sealedInfLL  = Math.log10(Math.log10(1000));
+  try { localStorage.removeItem('tmt_save'); } catch(e) {}
+  document.body.classList.remove('aqua-theme');
+  closePanel(); settingsOpen = false;
+  document.getElementById('settings-dropdown').classList.remove('open');
+  document.getElementById('settings-nav-icon').classList.remove('open');
+  render();
+  notify('Switched to Mass Universe start.');
+}
+
+function toggleTheme() {
+  const aquaAvailable = hq('qol04');
+  if (!aquaAvailable) { notify('Aqua Theme unlocks with QoL-04!'); return; }
+  state.aquaTheme = !state.aquaTheme;
+  document.body.classList.toggle('aqua-theme', state.aquaTheme);
+  document.getElementById('theme-btn').textContent = state.aquaTheme ? '🎨 Default Theme' : '🎨 Aqua Theme';
+}
+function hardReset() {
+  if(!confirm('Really hard reset? All progress lost!')) return;
+  state=freshState();
+  document.getElementById('win-screen').classList.remove('show');
+  document.body.classList.remove('aqua-theme');
+  closePanel(); settingsOpen=false;
+  document.getElementById('settings-dropdown').classList.remove('open');
+  document.getElementById('settings-nav-icon').classList.remove('open');
+  render();
+}
+function exportSave() { prompt('Copy your save:', btoa(JSON.stringify(state))); }
+function importSave() {
+  const d=prompt('Paste your save:'); if(!d) return;
+  try { state=Object.assign(freshState(), JSON.parse(atob(d))); document.body.classList.toggle('aqua-theme',!!state.aquaTheme); notify('Save loaded!'); render(); }
+  catch { notify('Invalid save!'); }
+}
+
+// ── Load autosave on startup ──
+try {
+  const saved=localStorage.getItem('tmt_save');
+  if (saved) {
+    state=Object.assign(freshState(), JSON.parse(atob(saved)));
+    document.body.classList.toggle('aqua-theme',!!state.aquaTheme);
+    checkMilestones();
+    if ((state.infinitPoints||0) >= 25) {
+      state.nextUniverseUnlocked = true;
+      state.universe = 1;
+    }
+  }
+} catch(e) {}
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
